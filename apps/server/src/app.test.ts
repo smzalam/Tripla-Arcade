@@ -62,25 +62,20 @@ const nextUpdate = (
         socket.on('room:update', onUpdate);
     });
 
-/** Connects a client (optionally as an existing session) and waits for its session info. */
-const connectClient = async (sessionId?: string, { expectRoom = false } = {}) => {
+/** Connects a client (optionally as an existing session) and waits for its welcome. */
+const connectClient = async (sessionId?: string) => {
     const socket: ClientSocket = connect(url, {
         auth: sessionId ? { sessionId } : {},
         transports: ['websocket'],
         forceNew: true,
         reconnection: false,
-        autoConnect: false,
     });
     sockets.push(socket);
-    const sessionReceived = new Promise<SessionInfo>((resolve, reject) => {
-        socket.once('session', resolve);
+    const welcome = await new Promise<{ session: SessionInfo; room: RoomView | null }>((resolve, reject) => {
+        socket.once('welcome', resolve);
         socket.once('connect_error', reject);
     });
-    const roomReceived = expectRoom ? nextUpdate(socket) : undefined;
-    socket.connect();
-    const session = await sessionReceived;
-    const room = roomReceived ? await roomReceived : undefined;
-    return { socket, session, room };
+    return { socket, ...welcome };
 };
 
 const seatOf = (room: RoomView, userId: string) => room.players.find((p) => p.userId === userId)?.seat;
@@ -258,7 +253,7 @@ describe('leaving and disconnecting', () => {
         expect(bobView?.reconnectBy).toBeGreaterThan(Date.now());
 
         const aliceSeesReturn = nextUpdate(alice.socket, (r) => r.players.every((p) => p.connected));
-        const back = await connectClient(bob.session.sessionId, { expectRoom: true });
+        const back = await connectClient(bob.session.sessionId);
         await aliceSeesReturn;
 
         expect(back.room?.code).toBe(code); // Bob is put straight back into his room
@@ -277,11 +272,25 @@ describe('leaving and disconnecting', () => {
         const room = await aliceSeesForfeit;
         expect(room.forfeitedBy).toBe(1);
         expect(room.game?.result).toMatchObject({ status: 'won', winner: 0 });
+
+        // When Bob finally comes back, the welcome tells him he has no room any more.
+        const late = await connectClient(bob.session.sessionId);
+        expect(late.session.userId).toBe(bob.session.userId);
+        expect(late.room).toBeNull();
+    });
+
+    it('tells the other tabs when a user leaves their room', async () => {
+        const { alice } = await startGame();
+        const aliceTab2 = await connectClient(alice.session.sessionId);
+        const tab2Told = new Promise((resolve) => aliceTab2.socket.once('room:left', resolve));
+
+        await alice.socket.emitWithAck('room:leave');
+        expect(await tab2Told).toEqual({ code: aliceTab2.room?.code });
     });
 
     it('a second tab follows the room, and closing one tab is not a disconnect', async () => {
         const { alice, bob } = await startGame();
-        const aliceTab2 = await connectClient(alice.session.sessionId, { expectRoom: true });
+        const aliceTab2 = await connectClient(alice.session.sessionId);
         expect(aliceTab2.room?.status).toBe('playing');
 
         // A move made from Alice's first tab shows up in her second tab.

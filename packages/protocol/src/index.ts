@@ -13,7 +13,7 @@ import type { AnyGameState, GameType, MoveError, Seat } from '@tripla/engine';
 /*                                  Identity                                  */
 /* -------------------------------------------------------------------------- */
 
-/** Sent by the server right after connecting. Store sessionId and send it back on the next connect. */
+/** Who you are. Store sessionId and send it back on the next connect. */
 export interface SessionInfo {
     /** Secret: proves who you are when reconnecting. Keep it in localStorage, never show it. */
     readonly sessionId: string;
@@ -110,9 +110,15 @@ export interface ClientToServerEvents {
 
 /** Events the server sends. */
 export interface ServerToClientEvents {
-    session: (session: SessionInfo) => void;
+    /**
+     * Sent once on every (re)connect: who you are, and the room you're in right now (or null).
+     * This is the source of truth after a reconnect: if your room is gone, `room` is null.
+     */
+    welcome: (info: { session: SessionInfo; room: RoomView | null }) => void;
     /** The room you're in changed (someone joined, moved, left, reconnected, ...). */
     'room:update': (room: RoomView) => void;
+    /** You left your room from another tab. */
+    'room:left': (info: { code: string }) => void;
     /** Your room was closed by the server. */
     'room:closed': (info: { code: string; reason: RoomCloseReason }) => void;
 }

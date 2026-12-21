@@ -1,11 +1,14 @@
 # Tripla-Arcade
 
-A Daily game, rotating between three different games each day:
+A Daily game, rotating between four different games each day:
     * Tic Tac Toe
         * Normal Tic Tac Toe
         * Ultimate Tic Tac Toe (in development)
     * Connect 4
-    * TypeRacer
+    * Quill Thrill (a typing race)
+    * Quack Quad (an original sliding-duck game)
+
+Rules for the two new games are in [docs/games.md](docs/games.md).
 
 Each day, a particular game is displayed to be played. 
 For the game that is chosen to be played, there are a couple of things that will happen:
@@ -16,3 +19,17 @@ For the game that is chosen to be played, there are a couple of things that will
     * Depending on the day, a special cell or two will be included on the map that provides either an advantage or a disadvantage to the player that puts a game piece on that cell. For fun effects, the special cell will be based on an event in history.
     * There will be a toggle setting for timers, i.e. players can have a limited amount of time to make a move or not. This setting can only be changed before a game and not mid-game.
     * Finally, a person can play this game multiple times. However, for the leaderboard, only the time spent getting to their first win counts. 
+
+## Running it locally
+
+Needs Node 22+ and pnpm (`corepack enable` sets pnpm up).
+
+```sh
+pnpm install
+cp apps/server/.env.example apps/server/.env   # defaults work for local dev
+pnpm dev                                       # server on :3001, web on :5173
+```
+
+`pnpm test`, `pnpm lint`, `pnpm typecheck` and `pnpm build` check everything. The code is split into
+`apps/web` (React client), `apps/server` (Express + Socket.IO) and `packages/` (the shared game
+engine and the client/server message types).

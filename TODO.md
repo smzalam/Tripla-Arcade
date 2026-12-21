@@ -29,7 +29,7 @@ Milestones are marked 🏁. Do not start a phase until the previous milestone is
 - [x] **Typing-race game:** named **Quill Thrill**; the daily twists apply as listed in [docs/games.md](docs/games.md)
 - [x] **History:** view-only (date, game, map, the player's result)
 - [x] **Timer, players who aren't moving:** forfeit after 3 timeouts in a row
-- [ ] Update the README's game list (Tic Tac Toe + Ultimate, Connect 4, Quill Thrill, Quack Quad)
+- [x] Update the README's game list (Tic Tac Toe + Ultimate, Connect 4, Quill Thrill, Quack Quad)
 
 ## Phase 1 — Monorepo setup
 
@@ -76,21 +76,23 @@ No I/O, no sockets, no database: only pure functions and types.
 
 ## Phase 4 — Move the web client to the new server
 
-- [ ] Convert to TS step by step (rename to `.tsx`, fix types file by file)
-- [ ] Read the socket URL from `VITE_SERVER_URL`; remove hard-coded `localhost:3001`
-- [ ] A `useSocketEvent` hook so each listener is registered once and removed correctly
-- [ ] Hold game state in one place (a context or reducer fed by server events)
-- [ ] Show the player's seat/symbol, "Your turn" / "Opponent's turn", the opponent's name
-- [ ] Waiting screen: copy-room-code button; show room full / room not found errors
-- [ ] Leave mid-game (with confirmation); rematch flow
-- [ ] Render boards of any size from engine state (void, wall, and special cells)
-- [ ] Highlight valid moves with `getValidMoves` from the engine
-- [ ] Delete dead code: `test.jsx`, `Connect4Game.jsx`, `MiniKahootGame.jsx`, `Header.jsx`, `Footer.jsx`, `helper_functions.js`, old auth forms
-- [ ] Remove unused dependencies: `mongoose`, `dotenv`, `react-scripts`, `stream-chat*`, `react-error-overlay`, `universal-cookie`; remove the `preinstall` script and `resolutions`
-- [ ] Fix small things: `<text>` → `<span>`, logs in render, the "uide" typo in `NavItems.js`, page title + favicon
-- [ ] `pnpm lint` and `pnpm typecheck` pass
+- [x] Convert to TS step by step (rename to `.tsx`, fix types file by file)
+- [x] Read the socket URL from `VITE_SERVER_URL`; remove hard-coded `localhost:3001`
+- [x] A `useSocketEvent` hook so each listener is registered once and removed correctly
+- [x] Hold game state in one place (a context or reducer fed by server events)
+- [x] Show the player's seat/symbol, "Your turn" / "Opponent's turn", the opponent's name
+- [x] Waiting screen: copy-room-code button; show room full / room not found errors
+- [x] Leave mid-game (with confirmation); rematch flow
+- [x] Render boards of any size from engine state (void, wall, and special cells)
+- [x] Highlight valid moves with `getValidMoves` from the engine
+- [x] Delete dead code: `test.jsx`, `Connect4Game.jsx`, `MiniKahootGame.jsx`, `Header.jsx`, `Footer.jsx`, `helper_functions.js`, old auth forms
+- [x] Remove unused dependencies: `mongoose`, `dotenv`, `react-scripts`, `stream-chat*`, `react-error-overlay`, `universal-cookie`; remove the `preinstall` script and `resolutions`
+- [x] Fix small things: `<text>` → `<span>`, logs in render, the "uide" typo in `NavItems.js`, page title + favicon
+- [x] `pnpm lint` and `pnpm typecheck` pass
 
-🏁 **Milestone: parity.** Two-tab Tic Tac Toe works end to end on the new stack. Then delete the old `server/` folder.
+Notes from doing it: the server now sends `welcome` (session + current room or `null`) on every connect, so a refresh rejoins the game and a room that expired while away is cleared; other tabs of the same player get `room:left`. The settings flag was renamed `darkMode` → `lightMode` (the old name was inverted). Auth forms were removed; Phase 5 rebuilds them. The carousel only shows games the engine has.
+
+🏁 **Milestone: parity.** Two-tab Tic Tac Toe works end to end on the new stack. Then delete the old `server/` folder. ✅ Done: checked in a real browser with two players (win, rematch, refresh, leave/forfeit, bad code); old `server/` deleted.
 
 ## Phase 5 — Database & accounts
 

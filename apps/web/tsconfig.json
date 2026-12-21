@@ -3,11 +3,7 @@
   "compilerOptions": {
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "jsx": "react-jsx",
-    "types": ["vite/client"],
-    // Existing .js/.jsx files are allowed but not type-checked yet.
-    // Phase 4 converts them to .ts/.tsx one by one.
-    "allowJs": true,
-    "checkJs": false
+    "types": ["vite/client"]
   },
   "include": ["src"]
 }

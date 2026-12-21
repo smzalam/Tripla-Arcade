@@ -12,20 +12,12 @@
   "dependencies": {
     "@heroicons/react": "^2.0.18",
     "@tripla/engine": "workspace:*",
-    "axios": "^1.4.0",
+    "@tripla/protocol": "workspace:*",
     "classnames": "^2.3.2",
-    "dotenv": "^16.3.1",
     "framer-motion": "^10.16.15",
-    "mongoose": "^8.0.3",
-    "nanoid": "^6.0.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.16.0",
-    "react-scripts": "^2.1.3",
-    "socket.io-client": "^4.7.2",
-    "stream-chat": "^8.11.0",
-    "stream-chat-react": "^10.9.0",
-    "universal-cookie": "^6.1.0"
+    "socket.io-client": "^4.7.2"
   },
   "devDependencies": {
     "@types/react": "^18.2.15",
@@ -33,7 +25,6 @@
     "@vitejs/plugin-react": "^4.0.3",
     "autoprefixer": "^10.4.15",
     "postcss": "^8.4.28",
-    "react-error-overlay": "^6.0.9",
     "tailwindcss": "^3.3.3",
     "typescript": "~6.0.3",
     "vite": "^4.4.5"

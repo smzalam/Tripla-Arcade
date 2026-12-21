@@ -80,13 +80,13 @@ export const attachSocketHandlers = (io: GameServer, { rooms, sessions, logger }
         };
 
         void socket.join(userChannel(userId));
-        socket.emit('session', session);
 
         // If this user is already in a room (refresh, second tab, reconnect), put them back in it.
         const current = rooms.roomOf(userId);
         if (current) void socket.join(roomChannel(current.code));
         rooms.connect(userId);
-        if (current) socket.emit('room:update', toRoomView(current));
+        // Always tell the client where it stands, including "no room" (e.g. its reconnect time ran out).
+        socket.emit('welcome', { session, room: current ? toRoomView(current) : null });
 
         socket.on('room:create', (payload, ack) =>
             respond('room:create', ack, () => {
@@ -129,8 +129,9 @@ export const attachSocketHandlers = (io: GameServer, { rooms, sessions, logger }
             respond('room:leave', ack, () => {
                 const code = rooms.roomOf(userId)?.code;
                 const result = rooms.leave(userId);
-                if (result.ok) {
+                if (result.ok && code) {
                     moveUserBetweenChannels(code, undefined);
+                    socket.to(userChannel(userId)).emit('room:left', { code }); // the user's other tabs
                     log.info({ room: code }, 'room left');
                 }
                 return toAck(result);

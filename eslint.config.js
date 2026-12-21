@@ -9,7 +9,7 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig([
     // Never lint build output, and skip the legacy server (deleted after parity).
-    globalIgnores(['**/dist', '**/coverage', 'server/']),
+    globalIgnores(['**/dist', '**/coverage']),
 
     // Everything: core JS rules + TypeScript rules.
     {

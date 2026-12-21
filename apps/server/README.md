@@ -40,11 +40,12 @@ That is why it can be unit-tested with fake timers (`RoomManager.test.ts`), sepa
 All events and payloads are typed in [`@tripla/protocol`](../../packages/protocol/src/index.ts).
 
 1. Connect with `io(url, { auth: { sessionId } })`, sending the `sessionId` saved last time, if any.
-2. The server replies with `session` ({ sessionId, userId, nickname }). Save `sessionId` (localStorage) for next time.
+2. The server replies with `welcome`: your session ({ sessionId, userId, nickname }) and the room you're in (or `null`).
+   Save `sessionId` (localStorage) for next time. After a reconnect, trust `welcome.room`: if it's null, your room is gone.
 3. Send requests (`room:create`, `room:join`, `room:leave`, `game:move`, `game:rematch`). Each gets exactly one reply
    through its acknowledgement: `{ ok: true, data }` or `{ ok: false, error }`.
 4. Whenever your room changes, the server sends `room:update` with the **full** room snapshot. Just render the latest one.
-   If you were already in a room when you connected (refresh, second tab, reconnect), you get it straight away.
+   If you leave from one tab, your other tabs get `room:left`.
 
 ## Room rules
 
