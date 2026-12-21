@@ -19,6 +19,7 @@ src/
 │   └── ticTacToe/
 │       ├── ticTacToe.ts      the rules
 │       └── maps.ts           the classic map and win rule (daily maps come in Phase 7)
+├── registry.ts               every game by type id (GAMES, GameType, getGame)
 └── testing/boards.ts         test helper: build a board from a picture like ['X.O', '_..']
 ```
 
@@ -36,5 +37,6 @@ Tests sit next to the code they test (`*.test.ts`). Run them with `pnpm test` (o
 
 ## Adding a game
 
-Implement `GameDefinition` (see `core/game.ts`): `createState`, `getValidMoves`, `applyMove`. Export it from `index.ts`.
+Implement `GameDefinition` (see `core/game.ts`): `createState`, `getValidMoves`, `applyMove`. Export it from `index.ts`
+and add it to `GAMES` in `registry.ts`; the server can then host it with no other changes.
 `games/ticTacToe/` is the reference example.

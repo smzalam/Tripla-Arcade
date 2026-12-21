@@ -10,3 +10,6 @@ export * from './core/lines';
 // Games
 export * from './games/ticTacToe/ticTacToe';
 export * from './games/ticTacToe/maps';
+
+// Registry of every game
+export * from './registry';

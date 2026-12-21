@@ -12,10 +12,20 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@tripla/engine": "workspace:*"
+    "@tripla/engine": "workspace:*",
+    "@tripla/protocol": "workspace:*",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "pino": "^10.4.0",
+    "socket.io": "^4.8.4",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
     "@types/node": "^26.6.12",
+    "pino-pretty": "^13.2.0",
+    "socket.io-client": "^4.8.4",
     "tsx": "^4.23.16",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"

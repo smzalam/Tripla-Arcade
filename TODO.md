@@ -59,20 +59,20 @@ No I/O, no sockets, no database: only pure functions and types.
 
 ## Phase 3 — New server (`apps/server`)
 
-- [ ] Express app with `GET /health`
-- [ ] Socket.IO with **typed events**: define `ClientToServerEvents` and `ServerToClientEvents` in a shared file (in `packages/engine` or a new `packages/protocol`)
-- [ ] CORS from `ALLOWED_ORIGINS`; check env vars at startup with a clear error if any is missing
-- [ ] Session middleware: guest `userId` + `sessionId`, with reconnects to the same identity
-- [ ] `RoomManager` in memory (`Map<roomCode, Room>`): create, join, leave, look up
-- [ ] Short readable room codes (e.g. 6 characters, no ambiguous letters)
-- [ ] Joining: reject when full (send an explicit `roomFull` error); assign seats; start automatically when 2 players are in
-- [ ] Moves: check with the engine, then broadcast the new state; reply with an error event for invalid moves
-- [ ] Reset: both players must agree (rematch request/accept)
-- [ ] **Disconnect handling:** grace period to reconnect (e.g. 30s); otherwise the opponent wins or the room closes
-- [ ] Clean up idle/abandoned rooms with a periodic sweep
-- [ ] Socket.IO admin UI only in development, with auth
-- [ ] Structured logging (pino) in place of `console.log`
-- [ ] Integration test: two socket clients go through create → join → play to a win → disconnect
+- [x] Express app with `GET /health` (plus `GET /debug/rooms` outside production)
+- [x] Socket.IO with **typed events**, in the new `packages/protocol`
+- [x] CORS from `ALLOWED_ORIGINS`; env vars checked at startup with a clear error
+- [x] Session middleware: guest `userId` + `sessionId` + random nickname, reconnecting as the same identity
+- [x] `RoomManager` in memory: create, join, leave, look up (one room per user)
+- [x] Short readable room codes (6 characters, no 0/O, 1/I/L)
+- [x] Joining: `room_full` refusal; seats assigned; starts automatically with 2 players; room then locked to those two
+- [x] Moves: checked by the engine, full room snapshot broadcast (`room:update`); refusals come back in the request's reply
+- [x] Reset: both players must agree (rematch, seats swapped)
+- [x] **Disconnect handling:** 30s to reconnect (several tabs = one player); otherwise forfeit, or the waiting room closes
+- [x] Clean up idle rooms with a periodic sweep (30 min)
+- [x] ~~Socket.IO admin UI~~ dropped: it is hosted on a third-party site and needs that site allowed in CORS. `/debug/rooms` + logs cover the same need
+- [x] Structured logging (pino) in place of `console.log`
+- [x] Integration tests: real clients through create → join → play to a win → rematch, leave, reconnect in time / too late, second tab, bad input
 
 ## Phase 4 — Move the web client to the new server
 
