@@ -47,15 +47,15 @@ Milestones are marked 🏁. Do not start a phase until the previous milestone is
 
 No I/O, no sockets, no database: only pure functions and types.
 
-- [ ] Types: `Coord`, `Cell` (`void | empty | wall | special`), `Board`, `Wall` (blocked edge between two cells), `PlayerId`, `Seat`
-- [ ] `GameState` type: board, seats, turn, status (`waiting | playing | won | draw`), winner, move history
-- [ ] Interface every game implements: `createState(config)`, `getValidMoves(state, player)`, `applyMove(state, move, player)`, `getResult(state)`
-- [ ] Board helpers: build from a map definition, neighbours, `isBlocked(a, b, walls)`
-- [ ] General line checker: `checkLine(board, from, direction, length, walls)`
-- [ ] Win-rule config: `{ lineLength, directions, ... }`, with a "standard" preset per game
-- [ ] **Tic Tac Toe** on the engine (standard 3×3 as a map)
-- [ ] Tests: wins in every direction, draws, invalid moves (occupied, out of bounds, wrong turn, game over)
-- [ ] Tests: walls block lines; void cells on non-square maps
+- [x] Types: `Coord`, `Cell`, `Board`, walls as blocked edges between neighbouring cells (diagonals too), `Seat`. Void cells are simply absent from the board; player ids stay on the server
+- [x] Game state: board, turn, `result` (`playing | won | draw`, with winner and winning line), move history. "Waiting for players" is a room concern, handled by the server in Phase 3
+- [x] Interface every game implements (`GameDefinition`): `createState(config)`, `getValidMoves(state, seat)`, `applyMove(state, move, seat)` → `{ ok, state }` or `{ ok: false, error }`. The result is kept in `state.result` (no separate `getResult`)
+- [x] Board helpers: `buildBoard` from a text map (with checks), `neighbours`, `isBlocked`, `setPiece`, `emptyCoords`, `isFull`
+- [x] General line checker: `findLineThrough` / `findAnyLine`
+- [x] Win-rule config: `{ kind: 'line', length, axes }`, with a standard preset per game
+- [x] **Tic Tac Toe** on the engine (standard 3×3 as a map)
+- [x] Tests: wins in every direction, draws, invalid moves (occupied, out of bounds, malformed, wrong turn, game over)
+- [x] Tests: walls block lines; void cells on non-square maps
 
 ## Phase 3 — New server (`apps/server`)
 
