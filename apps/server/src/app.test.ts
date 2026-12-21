@@ -7,6 +7,7 @@ import type {
     ServerToClientEvents,
     UserInfo,
 } from '@tripla/protocol';
+import type { TicTacToeState } from '@tripla/engine';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type App, createApp } from './app';
@@ -353,7 +354,7 @@ describe('a full game', () => {
 
         expect(seatOf(room, alice.user.userId)).toBe(1);
         expect(seatOf(room, bob.user.userId)).toBe(0);
-        expect(room.game?.history).toEqual([]);
+        expect((room.game as TicTacToeState | null)?.history).toEqual([]);
     });
 });
 
@@ -468,7 +469,7 @@ describe('leaving and disconnecting', () => {
         expect(aliceTab2.room?.status).toBe('playing');
 
         // A move made from Alice's first tab shows up in her second tab.
-        const tab2SeesMove = nextUpdate(aliceTab2.socket, (r) => (r.game?.history.length ?? 0) === 1);
+        const tab2SeesMove = nextUpdate(aliceTab2.socket, (r) => ((r.game as TicTacToeState | null)?.history.length ?? 0) === 1);
         await alice.socket.emitWithAck('game:move', { move: { x: 0, y: 0 } });
         await tab2SeesMove;
 

@@ -105,6 +105,8 @@ export interface RoomView {
     readonly game: AnyGameState | null;
     /** Set when the game ended because this seat left or ran out of reconnect time. */
     readonly forfeitedBy: Seat | null;
+    /** The server clock when this snapshot was made, so clients can correct for their own clock being off. */
+    readonly serverTime: number;
 }
 
 export type RoomCloseReason = 'idle' | 'server_shutdown';

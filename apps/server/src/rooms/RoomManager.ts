@@ -1,5 +1,6 @@
 import {
     type AnyGameState,
+    type GameContext,
     type GameType,
     type Seat,
     getGame,
@@ -41,6 +42,8 @@ export interface RoomManagerOptions {
     /** Called when the server closes a room (idle, shutdown). */
     onClose: (code: string, reason: RoomCloseReason) => void;
     now?: () => number;
+    /** Randomness for games (e.g. Quill Thrill's passage). */
+    random?: () => number;
     newCode?: () => string;
 }
 
@@ -61,11 +64,15 @@ export class RoomManager {
     /** Open socket connections per user (a user may have several tabs). */
     private readonly connections = new Map<string, number>();
     private readonly graceTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    /** Per room: the timer for its game's next deadline (e.g. a race's time limit). */
+    private readonly deadlineTimers = new Map<string, ReturnType<typeof setTimeout>>();
     private readonly now: () => number;
+    private readonly random: () => number;
     private readonly newCode: () => string;
 
     constructor(private readonly options: RoomManagerOptions) {
         this.now = options.now ?? Date.now;
+        this.random = options.random ?? Math.random;
         this.newCode = options.newCode ?? (() => generateRoomCode());
     }
 
@@ -136,14 +143,14 @@ export class RoomManager {
         room.players = room.players.filter((p) => p.userId !== userId);
 
         if (room.players.length === 0) {
+            this.clearDeadline(room.code);
             this.rooms.delete(room.code);
             return { ok: true, room };
         }
 
         if (room.status === 'playing' && room.game && player) {
-            room.game = withForfeit(room.game, player.seat);
             room.forfeitedBy = player.seat;
-            room.status = 'finished';
+            this.setGame(room, withForfeit(room.game, player.seat));
         }
         for (const p of room.players) p.wantsRematch = false;
         this.changed(room);
@@ -156,11 +163,10 @@ export class RoomManager {
         if (!room || !player) return { ok: false, error: 'not_in_room' };
         if (room.status === 'waiting' || !room.game) return { ok: false, error: 'game_not_started' };
 
-        const outcome = getGame(room.gameType).applyMove(room.game, move, player.seat);
+        const outcome = getGame(room.gameType).applyMove(room.game, move, player.seat, this.context());
         if (!outcome.ok) return { ok: false, error: outcome.error };
 
-        room.game = outcome.state as AnyGameState;
-        if (room.game.result.status !== 'playing') room.status = 'finished';
+        this.setGame(room, outcome.state as AnyGameState);
         this.changed(room);
         return { ok: true, room };
     }
@@ -255,10 +261,43 @@ export class RoomManager {
         };
     }
 
+    private context(): GameContext {
+        return { now: this.now(), random: this.random };
+    }
+
     private startGame(room: Room): void {
-        room.game = getGame(room.gameType).createState() as AnyGameState;
         room.status = 'playing';
         room.forfeitedBy = null;
+        this.setGame(room, getGame(room.gameType).createState(undefined, this.context()) as AnyGameState);
+    }
+
+    /** Puts a new game state in the room: marks the room finished if the game ended, and re-arms the deadline. */
+    private setGame(room: Room, game: AnyGameState): void {
+        room.game = game;
+        if (game.result.status !== 'playing') room.status = 'finished';
+        this.scheduleDeadline(room);
+    }
+
+    /** If the game has a deadline (a race's time limit), wake up then and let the game act on it. */
+    private scheduleDeadline(room: Room): void {
+        this.clearDeadline(room.code);
+        const definition = getGame(room.gameType);
+        const deadline = room.game && definition.deadline?.(room.game);
+        if (deadline === null || deadline === undefined) return;
+
+        const timer = setTimeout(() => {
+            this.deadlineTimers.delete(room.code);
+            if (!room.game || !definition.onDeadline || this.rooms.get(room.code) !== room) return;
+            this.setGame(room, definition.onDeadline(room.game, this.context()) as AnyGameState);
+            this.changed(room);
+        }, Math.max(0, deadline - this.now()));
+        timer.unref?.();
+        this.deadlineTimers.set(room.code, timer);
+    }
+
+    private clearDeadline(code: string): void {
+        clearTimeout(this.deadlineTimers.get(code));
+        this.deadlineTimers.delete(code);
     }
 
     private changed(room: Room): void {
@@ -271,6 +310,7 @@ export class RoomManager {
             this.clearGraceTimer(p.userId);
             this.roomOfUser.delete(p.userId);
         }
+        this.clearDeadline(room.code);
         this.rooms.delete(room.code);
         this.options.onClose(room.code, reason);
     }

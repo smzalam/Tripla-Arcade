@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { QuillThrillState, TicTacToeState } from '@tripla/engine';
 import { ROOM_CODE_ALPHABET } from '@tripla/protocol';
 import { type Room, RoomManager } from './RoomManager';
 
@@ -190,7 +191,7 @@ describe('rematch', () => {
         expect(room.status).toBe('playing');
         expect(seatOf(room, 'alice')).toBe(1);
         expect(seatOf(room, 'bob')).toBe(0);
-        expect(room.game?.history).toEqual([]);
+        expect((room.game as TicTacToeState | null)?.history).toEqual([]);
         expect(room.players.every((p) => !p.wantsRematch)).toBe(true);
     });
 
@@ -275,5 +276,48 @@ describe('idle rooms', () => {
         manager.closeAll('server_shutdown');
         expect(closed).toHaveLength(2);
         expect(manager.size).toBe(0);
+    });
+});
+
+describe('race games (Quill Thrill)', () => {
+    const startRace = () => {
+        const created = manager.create(ALICE, 'quill-thrill');
+        if (!created.ok) throw new Error('create failed');
+        manager.join(BOB, created.room.code);
+        return created.room;
+    };
+    const race = (room: Room) => room.game as QuillThrillState;
+
+    it('runs the countdown, takes progress reports, and ends the race at its time limit', () => {
+        const room = startRace();
+        expect(manager.move('alice', { typed: 1, mistakes: 0 })).toEqual({ ok: false, error: 'not_started' });
+
+        vi.advanceTimersByTime(4_000); // countdown (3 s) over, 1 s of typing
+        expect(manager.move('alice', { typed: 10, mistakes: 0 }).ok).toBe(true);
+        expect(race(room).progress[0]).toBe(10);
+
+        const updates = changes.length;
+        vi.advanceTimersByTime(race(room).endsAt - Date.now()); // time's up
+        expect(room.status).toBe('finished');
+        expect(race(room).result).toMatchObject({ status: 'won', winner: 0 });
+        expect(changes.length).toBe(updates + 1); // the players were told
+    });
+
+    it('does not fire the time limit for a room that was closed', () => {
+        const room = startRace();
+        manager.closeAll('server_shutdown');
+        const updates = changes.length;
+        vi.advanceTimersByTime(200_000);
+        expect(changes.length).toBe(updates);
+        expect(race(room).result.status).toBe('playing');
+    });
+
+    it('stops the clock when a player forfeits', () => {
+        const room = startRace();
+        manager.leave('bob');
+        expect(room.status).toBe('finished');
+        const updates = changes.length;
+        vi.advanceTimersByTime(200_000);
+        expect(changes.length).toBe(updates);
     });
 });

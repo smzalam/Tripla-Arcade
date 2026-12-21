@@ -35,3 +35,38 @@ describe('withForfeit', () => {
         expect(withForfeit(drawn, 0)).toBe(drawn);
     });
 });
+
+describe('every game', () => {
+    /** A tiny seeded random generator, so a failing playout can be repeated. */
+    const seeded = (seed: number) => () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+    };
+
+    it('is listed', () => {
+        expect(GAME_TYPES).toEqual(['tic-tac-toe', 'ultimate-tic-tac-toe', 'connect-4', 'quack-quad', 'quill-thrill']);
+    });
+
+    for (const type of GAME_TYPES) {
+        const game = getGame(type);
+        if (game.realTime) continue; // no discrete moves to play out
+
+        it(`${type}: random games only use moves the rules accept, always end, and stay plain JSON`, () => {
+            for (let seed = 1; seed <= 30; seed++) {
+                const random = seeded(seed);
+                let state = game.createState();
+                for (let turn = 0; turn < 500 && state.result.status === 'playing'; turn++) {
+                    const moves = game.getValidMoves(state, state.turn);
+                    expect(moves.length, `seed ${seed}: no moves offered mid-game`).toBeGreaterThan(0);
+                    const move = moves[Math.floor(random() * moves.length)];
+                    const outcome = game.applyMove(state, move, state.turn);
+                    expect(outcome.ok, `seed ${seed}: offered move refused`).toBe(true);
+                    if (!outcome.ok) break;
+                    state = outcome.state;
+                    expect(JSON.parse(JSON.stringify(state))).toEqual(state);
+                }
+                expect(state.result.status, `seed ${seed}: game never ended`).not.toBe('playing');
+            }
+        });
+    }
+});

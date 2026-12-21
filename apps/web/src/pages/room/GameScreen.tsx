@@ -1,17 +1,16 @@
-import { type Coord, type CoordKey, getGame, toKey } from '@tripla/engine';
+import { getGame } from '@tripla/engine';
 import type { PlayerView, RoomView } from '@tripla/protocol';
 import classNames from 'classnames';
 import { motion } from 'framer-motion';
-import { useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import ExitButton from '../../components/Games/Buttons/ExitButton';
-import Board from '../../components/Games/GameBoard/Board';
 import Modal from '../../components/Modal';
 import { useRoom } from '../../context/RoomContext';
+import GameView from '../../games/GameView';
 import { useNow } from '../../hooks/useNow';
+import { serverNow } from '../../lib/clock';
 import { errorMessage } from '../../lib/errors';
 import { GAME_INFO } from '../../lib/games';
-
-const NO_CELLS: ReadonlySet<CoordKey> = new Set();
 
 /** The game in progress or just finished: players, status, board, leave and rematch. */
 function GameScreen({ room }: { room: RoomView }) {
@@ -24,29 +23,22 @@ function GameScreen({ room }: { room: RoomView }) {
     const me = room.players.find((p) => p.userId === user?.userId);
     const opponent = room.players.find((p) => p.userId !== user?.userId);
 
-    // The engine says which cells I can play; everything else is not clickable.
-    const playableCells = useMemo(() => {
-        if (!game || !me || connection !== 'connected') return NO_CELLS;
-        // Board games' moves are cells.
-        const moves = getGame(room.gameType).getValidMoves(game, me.seat) as Coord[];
-        return new Set(moves.map(toKey));
-    }, [game, me, room.gameType, connection]);
-
-    const winningCells = useMemo(
-        () => new Set(game?.result.status === 'won' && game.result.line ? game.result.line.map(toKey) : []),
-        [game],
-    );
-
     const opponentAway = opponent !== undefined && !opponent.connected && opponent.reconnectBy !== null;
     const now = useNow(opponentAway);
 
-    if (!game || !me) return null;
+    const play = useCallback(
+        async (gameMove: unknown): Promise<string | null> => {
+            setError(null);
+            const result = await move(gameMove);
+            const message = result.ok ? null : errorMessage(result.error);
+            setError(message);
+            return message;
+        },
+        [move],
+    );
 
-    const play = async (cell: Coord) => {
-        setError(null);
-        const result = await move(cell);
-        if (!result.ok) setError(errorMessage(result.error));
-    };
+    if (!game || !me) return null;
+    const realTime = getGame(room.gameType).realTime === true;
 
     const askRematch = async () => {
         setError(null);
@@ -60,7 +52,7 @@ function GameScreen({ room }: { room: RoomView }) {
     };
 
     const opponentName = opponent?.nickname ?? 'Your opponent';
-    const status = statusText(room, me, opponentName);
+    const status = statusText(room, me, opponentName, realTime);
     const reconnectBy = opponent?.reconnectBy;
     const secondsLeft = reconnectBy ? Math.max(0, Math.ceil((reconnectBy - now) / 1000)) : 0;
 
@@ -70,27 +62,27 @@ function GameScreen({ room }: { room: RoomView }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="bg-stone-700 h-full text-text"
+            className="bg-stone-700 h-full overflow-y-auto text-text"
         >
-            <div className="flex flex-col justify-center items-center h-full gap-6">
+            <div className="flex flex-col items-center min-h-full gap-4 sm:gap-6 py-6 px-2">
                 <motion.div
                     initial={{ x: '-100vw' }}
                     animate={{ x: '0%' }}
                     transition={{ delay: 1, duration: 1, type: 'spring', stiffness: 80, bounce: 0.6 }}
-                    className="absolute top-[5%] flex flex-row justify-center"
+                    className="flex flex-row justify-center"
                 >
                     <ExitButton onClick={leave} />
                 </motion.div>
 
                 {/* Who's playing, with the player whose turn it is highlighted. */}
-                <div className="flex flex-row gap-8 text-2xl">
+                <div className="flex flex-row flex-wrap justify-center gap-2 sm:gap-8 text-lg sm:text-2xl">
                     {[me, opponent].map((player) =>
                         player ? (
                             <div
                                 key={player.userId}
                                 className={classNames('rounded-lg px-4 py-2 border-2', {
-                                    'border-accent': room.status === 'playing' && game.turn === player.seat,
-                                    'border-transparent': !(room.status === 'playing' && game.turn === player.seat),
+                                    'border-accent': !realTime && room.status === 'playing' && game.turn === player.seat,
+                                    'border-transparent': realTime || !(room.status === 'playing' && game.turn === player.seat),
                                     'opacity-50': !player.connected,
                                 })}
                             >
@@ -101,7 +93,7 @@ function GameScreen({ room }: { room: RoomView }) {
                     )}
                 </div>
 
-                <div className="text-3xl font-bold" aria-live="polite">
+                <div className="text-2xl sm:text-3xl font-bold text-center" aria-live="polite">
                     {status}
                 </div>
 
@@ -121,12 +113,14 @@ function GameScreen({ room }: { room: RoomView }) {
                     transition={{ delay: 0.5, duration: 0.5 }}
                     className="flex flex-col place-self-center"
                 >
-                    <Board
-                        board={game.board}
-                        pieces={info.pieces}
-                        playableCells={playableCells}
-                        winningCells={winningCells}
-                        onCellClick={(cell) => void play(cell)}
+                    <GameView
+                        state={game}
+                        seat={me.seat}
+                        me={me}
+                        opponent={opponent}
+                        connected={connection === 'connected' && room.status === 'playing'}
+                        serverNow={serverNow}
+                        onMove={play}
                     />
                 </motion.div>
 
@@ -188,9 +182,10 @@ function RematchControls({
 }
 
 /** The one-line summary above the board. */
-function statusText(room: RoomView, me: PlayerView, opponentName: string): string {
+function statusText(room: RoomView, me: PlayerView, opponentName: string, realTime: boolean): string {
     const result = room.game?.result;
     if (!result) return '';
+    if (result.status === 'playing' && realTime) return 'Race!';
     if (result.status === 'playing') return room.game?.turn === me.seat ? 'Your turn' : `${opponentName}'s turn`;
     if (result.status === 'draw') return "It's a draw!";
     if (result.winner === me.seat) {

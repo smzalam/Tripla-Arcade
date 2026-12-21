@@ -1,5 +1,6 @@
 import {
     type Board as EngineBoard,
+    type Cell as EngineCell,
     type Coord,
     type CoordKey,
     type EdgeKey,
@@ -9,36 +10,47 @@ import {
     toKey,
 } from '@tripla/engine';
 import { motion } from 'framer-motion';
+import type { ReactNode } from 'react';
 import Cell from './Cell';
+import { cellLabel, cellSizeFor } from './layout';
 
 interface BoardProps {
     board: EngineBoard;
-    /** How each seat's piece is shown, e.g. { 0: 'X', 1: 'O' }. */
+    /** How each seat's piece is shown, e.g. { 0: 'X', 1: 'O' }; '' shows only the colour. */
     pieces: Readonly<Record<Seat, string>>;
-    /** Cells the player may click right now (the engine's valid moves). */
+    /** Cells the player may click right now. */
     playableCells: ReadonlySet<CoordKey>;
-    /** Cells to highlight as the winning line. */
+    /** Cells to highlight as the winning line or shape. */
     winningCells: ReadonlySet<CoordKey>;
+    /** Cells to mark as destinations (e.g. where a selected duck would land). */
+    targetCells?: ReadonlySet<CoordKey>;
+    /** Drawn on top of a cell (e.g. a duck). */
+    overlay?: (at: Coord) => ReactNode;
+    /** Extra words for a cell's screen-reader label (e.g. ", your duck"). */
+    describe?: (at: Coord, cell: EngineCell) => string;
+    /** Pieces fall in from the top of their column (Connect 4). */
+    dropAnimation?: boolean;
     onCellClick: (cell: Coord) => void;
 }
 
 const boardVariant = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { delay: 0.5, when: 'beforeChildren', staggerChildren: 0.1 } },
+    visible: { opacity: 1, transition: { delay: 0.2, when: 'beforeChildren', staggerChildren: 0.02 } },
 };
 
 const cellVariant = {
-    hidden: { x: -20, opacity: 0 },
-    visible: { x: 0, opacity: 1 },
+    hidden: { opacity: 0 },
+    visible: { opacity: 1 },
 };
 
 /**
  * Draws any board from the engine: any size, void cells (gaps), special cells, and walls.
  * Every grid slot has the same size, so the wall overlay can use simple grid coordinates.
  */
-function Board({ board, pieces, playableCells, winningCells, onCellClick }: BoardProps) {
-    const small = board.width <= 3 && board.height <= 3;
-    const cellSize = small ? 'h-24 w-24 xl:h-32 xl:w-32' : 'h-16 w-16 xl:h-20 xl:w-20';
+function Board(props: BoardProps) {
+    const { board, pieces, playableCells, winningCells, targetCells, overlay, describe, dropAnimation, onCellClick } =
+        props;
+    const cellSize = cellSizeFor(board);
 
     const slots = [];
     for (let y = 0; y < board.height; y++) {
@@ -46,23 +58,31 @@ function Board({ board, pieces, playableCells, winningCells, onCellClick }: Boar
             const at = { x, y };
             const key = toKey(at);
             const cell = getCell(board, at);
+            const label = cell?.piece === null || cell?.piece === undefined ? '' : pieces[cell.piece];
             slots.push(
                 cell ? (
-                    <motion.div key={key} variants={cellVariant} className="p-1">
+                    <motion.div key={key} variants={cellVariant} className="p-0.5 sm:p-1">
                         <Cell
                             sizeClass={cellSize}
                             piece={cell.piece}
-                            label={cell.piece === null ? '' : pieces[cell.piece]}
+                            label={label}
                             special={cell.special}
                             playable={playableCells.has(key)}
                             winning={winningCells.has(key)}
-                            position={at}
+                            target={targetCells?.has(key)}
+                            dropFrom={dropAnimation ? y + 1 : undefined}
+                            overlay={overlay?.(at)}
+                            ariaLabel={cellLabel(
+                                at,
+                                label,
+                                `${cell.special ? ', special cell' : ''}${describe?.(at, cell) ?? ''}`,
+                            )}
                             onClick={() => onCellClick(at)}
                         />
                     </motion.div>
                 ) : (
                     // A void cell: an empty gap the same size as a cell.
-                    <div key={key} className="p-1" aria-hidden>
+                    <div key={key} className="p-0.5 sm:p-1" aria-hidden>
                         <div className={cellSize} />
                     </div>
                 ),
@@ -71,7 +91,7 @@ function Board({ board, pieces, playableCells, winningCells, onCellClick }: Boar
     }
 
     return (
-        <motion.div variants={boardVariant} initial="hidden" animate="visible" className="rounded-lg p-3">
+        <motion.div variants={boardVariant} initial="hidden" animate="visible" className="rounded-lg p-1 sm:p-3">
             <div
                 role="grid"
                 aria-label={`Game board, ${board.width} by ${board.height}`}

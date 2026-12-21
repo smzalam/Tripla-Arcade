@@ -10,6 +10,12 @@ export * from './core/lines';
 // Games
 export * from './games/ticTacToe/ticTacToe';
 export * from './games/ticTacToe/maps';
+export * from './games/ultimateTicTacToe/ultimateTicTacToe';
+export * from './games/connect4/connect4';
+export * from './games/connect4/maps';
+export * from './games/quackQuad/quackQuad';
+export * from './games/quillThrill/quillThrill';
+export * from './games/quillThrill/passages';
 
 // Registry of every game
 export * from './registry';

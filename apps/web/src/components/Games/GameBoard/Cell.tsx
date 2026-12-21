@@ -1,17 +1,27 @@
-import type { Coord, Seat } from '@tripla/engine';
+import type { Seat } from '@tripla/engine';
 import classNames from 'classnames';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
+import type { ReactNode } from 'react';
 
-interface CellProps {
+export interface CellProps {
     sizeClass: string;
+    /** Whose piece (or claim) is here, which sets the colours. */
     piece: Seat | null;
-    /** What to show for the piece (e.g. 'X'), or '' when empty. */
+    /** What to show for the piece (e.g. 'X'), or '' for nothing. */
     label: string;
     special: string | null;
     /** True if clicking here is a valid move right now. */
     playable: boolean;
     winning: boolean;
-    position: Coord;
+    /** A highlighted destination (e.g. where a duck would land). */
+    target?: boolean;
+    /** Faded out (e.g. a small board you can't play in right now). */
+    dim?: boolean;
+    /** Animate the label falling in from this many cells above (Connect 4). */
+    dropFrom?: number;
+    /** Drawn on top of the cell (e.g. a duck). */
+    overlay?: ReactNode;
+    ariaLabel: string;
     onClick: () => void;
 }
 
@@ -27,30 +37,48 @@ const BORDER: Record<'empty' | Seat, string> = {
     1: 'border-[#fcd34d]',
 };
 
-function Cell({ sizeClass, piece, label, special, playable, winning, position, onClick }: CellProps) {
+function Cell(props: CellProps) {
+    const { sizeClass, piece, label, special, playable, winning, target, dim, dropFrom, overlay, ariaLabel, onClick } =
+        props;
+    const reduceMotion = useReducedMotion();
     const look = piece ?? 'empty';
-    const description = `Row ${position.y + 1}, column ${position.x + 1}: ${label || 'empty'}${special ? ', special cell' : ''}`;
 
     return (
         <motion.button
             type="button"
-            whileHover={playable ? { scale: 1.1 } : undefined}
-            whileTap={playable ? { scale: 0.95 } : undefined}
+            whileHover={playable && !reduceMotion ? { scale: 1.08 } : undefined}
+            whileTap={playable && !reduceMotion ? { scale: 0.95 } : undefined}
             onClick={onClick}
             disabled={!playable}
-            aria-label={description}
+            aria-label={ariaLabel}
             className={classNames(
                 sizeClass,
                 BACKGROUND[look],
                 BORDER[look],
-                'relative rounded-md border-8 border-solid flex place-items-center justify-center',
+                'relative rounded-md border-4 sm:border-8 border-solid flex place-items-center justify-center overflow-visible',
+                'focus-visible:outline focus-visible:outline-4 focus-visible:outline-accent',
                 playable ? 'cursor-pointer' : 'cursor-default',
-                { 'ring-4 ring-accent ring-offset-2 ring-offset-stone-700': winning },
+                {
+                    'ring-4 ring-accent ring-offset-2 ring-offset-stone-700': winning,
+                    'outline-dashed outline-4 outline-accent': target && !winning,
+                    'opacity-40': dim,
+                },
             )}
         >
-            <span className="text-4xl text-text font-bold">{label}</span>
+            {label && (
+                <motion.span
+                    key={label}
+                    initial={dropFrom && !reduceMotion ? { y: `-${dropFrom * 120}%`, opacity: 0.6 } : false}
+                    animate={{ y: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 22 }}
+                    className="text-2xl sm:text-4xl text-text font-bold"
+                >
+                    {label}
+                </motion.span>
+            )}
+            {overlay}
             {special && (
-                <span className="absolute top-0 right-1 text-accent text-xl" title="Special cell" aria-hidden>
+                <span className="absolute top-0 right-1 text-accent text-base sm:text-xl" title="Special cell" aria-hidden>
                     ★
                 </span>
             )}

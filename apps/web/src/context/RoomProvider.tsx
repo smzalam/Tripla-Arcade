@@ -2,6 +2,7 @@ import { type AckResult, NOT_SIGNED_IN, type RoomCloseReason, type RoomView, typ
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSocketEvent } from '../hooks/useSocketEvent';
 import { postApi } from '../lib/api';
+import { noteServerTime } from '../lib/clock';
 import type { ClientResult } from '../lib/errors';
 import { socket } from '../lib/socket';
 import { type ConnectionStatus, RoomContext, type RoomContextValue } from './RoomContext';
@@ -110,6 +111,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
             void connectAsUser(true);
         }
     });
+
+    // Keep our idea of the server clock up to date (for real-time games).
+    useEffect(() => {
+        if (room) noteServerTime(room.serverTime);
+    }, [room]);
 
     // (Handlers always see the latest `room`: useSocketEvent calls the newest version of each one.)
 

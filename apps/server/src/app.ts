@@ -68,7 +68,7 @@ export const createApp = ({ config, logger, db }: AppDeps): App => {
     // Development only: see every live room in the browser.
     if (config.nodeEnv !== 'production') {
         app.get('/debug/rooms', (_req, res) => {
-            res.json(rooms.list().map(toRoomView));
+            res.json(rooms.list().map((room) => toRoomView(room)));
         });
     }
 

@@ -118,16 +118,17 @@ Notes: sign-up, login and logout are refused while you're in a room (your game i
 
 ## Phase 6 — Remaining games
 
-- [ ] **Connect 4** in the engine: gravity drop; walls/void cells act as floors; standard 4-in-a-row rule plus tests
-- [ ] Connect 4 UI (column hover, drop animation)
-- [ ] **Ultimate Tic Tac Toe** in the engine: the cell played sets the next sub-board; sub-board wins add up to the overall win; tests
-- [ ] Ultimate TTT UI (nested boards, highlight the active sub-board)
-- [ ] **Quack Quad** in the engine: slide-until-blocked movement, claiming, flipping, 2×2 quad win, turn cap; tests
-- [ ] Quack Quad UI (choose a duck → direction arrows, slide animation, claimed-cell colours)
-- [ ] **Quill Thrill** (real-time, not turn-based): shared passage, countdown, progress events, server checks on plausibility, WPM/accuracy, finish detection; passage list
-- [ ] Quill Thrill UI (text with live highlighting, typos block progress, both players' progress on a track)
-- [ ] Quill Thrill twists: passage types (maps), obstacle words (walls), special words, power-ups, daily win rules
-- [ ] Game registry: server and web pick the implementation by `gameType`; one carousel card per real game
+- [x] **Connect 4** in the engine: gravity drop; walls/void cells act as floors; standard 4-in-a-row rule plus tests
+- [x] Connect 4 UI (click anywhere in a column, drop animation)
+- [x] **Ultimate Tic Tac Toe** in the engine: the cell played sets the next sub-board; sub-board wins add up to the overall win (line or most boards); tests
+- [x] Ultimate TTT UI (nested boards, active sub-board highlighted, decided boards show their winner)
+- [x] **Quack Quad** in the engine: glide-until-blocked movement, claiming, flipping, 2×2 quad win, turn cap, passing when stuck; tests
+- [x] Quack Quad UI (click a duck, then one of its highlighted landing cells; claimed-cell colours)
+- [x] **Quill Thrill** (real-time, not turn-based): shared passage, countdown, progress reports, server speed check (`too_fast`), WPM/accuracy, finish detection, time limit enforced by a server timer; passage list
+- [x] Quill Thrill UI (live highlighting, typos block progress, paste blocked, both players on a track, results with WPM/accuracy)
+- [x] Quill Thrill twists in the engine: passage kinds (the "maps") and win rules (first / accuracy / fewest mistakes). Obstacle words, special words and power-ups move to Phase 7 with the rest of the daily twists
+- [x] Game registry: server and web pick the implementation by `gameType`; one carousel card per real game
+- [x] Room snapshots carry `serverTime` so clients correct for clock skew (countdowns)
 
 ## Phase 7 — The daily system
 

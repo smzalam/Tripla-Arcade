@@ -16,4 +16,5 @@ export const toRoomView = (room: Room): RoomView => ({
     })),
     game: room.game,
     forfeitedBy: room.forfeitedBy,
+    serverTime: Date.now(),
 });
