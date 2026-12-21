@@ -167,19 +167,19 @@ Notes: sign-up, login and logout are refused while you're in a room (your game i
 
 ## Phase 10 — Polish
 
-- [ ] Responsive layout (the current UI uses fixed sizes like `w-[500px]`); test on phone widths
-- [ ] Loading, empty, and error states everywhere; reconnecting banner when the socket drops
-- [ ] Accessibility: keyboard-playable boards, focus handling in modals, colour contrast, `prefers-reduced-motion`
-- [ ] Sound effects (optional, with mute)
-- [ ] Rewrite the README: what the game is, local setup, env vars, scripts, architecture, rules for the leaderboard
+- [x] Responsive layout: menu becomes a bottom bar on phones, boards size to the screen; checked at 390px wide with no sideways scrolling
+- [x] Loading, empty, and error states (today's puzzle, leaderboard, profile, join); reconnecting banner when the socket drops
+- [x] Accessibility: boards are buttons with spoken labels ("Row 2, column 3: ..."), modals are native `<dialog>`s (focus trapped, Escape closes), stats chart has a table for screen readers, animations follow `prefers-reduced-motion`
+- [ ] Sound effects (optional, with mute): skipped for now
+- [x] Rewrite the README: what the game is, local setup, env vars, scripts, architecture, leaderboard rules, CI
 
 ## Phase 11 — Testing & CI
 
-- [ ] Engine coverage: every game, map loader, win rule, special cell, power-up
-- [ ] Server integration tests: rooms, reconnect, timer, power-up use, result saving
-- [ ] End-to-end test with Playwright using two browser contexts: create → join → play → win
-- [ ] GitHub Actions on every PR: install, lint, typecheck, test, build
-- [ ] Branch protection on `main` (CI must pass)
+- [x] Engine coverage: every game, maps, win rules, special cells, power-ups, a year of daily puzzles played out
+- [x] Server integration tests: rooms, reconnect, timer, power-up use, daily counting, result saving, leaderboard
+- [x] End-to-end tests with Playwright (`e2e/`) using two browser contexts: practice game create → join → play → win → rematch → forfeit; today's daily puzzle → progress → leaderboard
+- [x] GitHub Actions (`.github/workflows/ci.yml`) on every push and PR: install, format check, lint, typecheck, test, build, then e2e
+- [ ] Branch protection on `main`: on GitHub, Settings → Branches → add a rule for `main`, require a pull request and the "Format, lint, typecheck, test, build" and "End-to-end (Playwright)" checks
 
 ## Phase 12 — Deployment
 

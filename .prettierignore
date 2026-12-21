@@ -4,3 +4,6 @@ coverage
 pnpm-lock.yaml
 server
 apps/server/drizzle
+dist-e2e
+playwright-report
+test-results

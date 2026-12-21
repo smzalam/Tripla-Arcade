@@ -34,3 +34,6 @@ coverage
 random
 # Local PGlite database (apps/server/.data)
 .data
+
+# Web build used by the end-to-end tests
+dist-e2e
