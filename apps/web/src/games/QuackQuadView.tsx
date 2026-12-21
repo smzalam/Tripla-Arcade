@@ -20,7 +20,7 @@ import { winningCellsOf } from './winningCells';
 const NO_LABELS = { 0: '', 1: '' } as const; // claims are shown by colour alone
 
 /** Pick one of your ducks, then click one of its highlighted landing cells. */
-function QuackQuadView({ state, seat, connected, onMove }: GameViewProps<QuackQuadState>) {
+function QuackQuadView({ state, seat, connected, onMove, targeting }: GameViewProps<QuackQuadState>) {
     const [selected, setSelected] = useState<0 | 1 | null>(null);
     const myTurn = connected && state.result.status === 'playing' && state.turn === seat;
     const duck = myTurn && selected !== null ? selected : null;
@@ -51,6 +51,7 @@ function QuackQuadView({ state, seat, connected, onMove }: GameViewProps<QuackQu
     }, [myTurn, state, seat, targets]);
 
     const click = (at: Coord) => {
+        if (targeting) return targeting.pick(at);
         const key = toKey(at);
         const direction = targets.get(key);
         if (duck !== null && direction) {
@@ -82,7 +83,7 @@ function QuackQuadView({ state, seat, connected, onMove }: GameViewProps<QuackQu
             <Board
                 board={state.board}
                 pieces={NO_LABELS}
-                playableCells={playable}
+                playableCells={targeting?.cells ?? playable}
                 winningCells={winningCellsOf(state)}
                 targetCells={new Set(targets.keys())}
                 overlay={(at) => {

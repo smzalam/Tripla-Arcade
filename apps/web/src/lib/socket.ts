@@ -1,5 +1,6 @@
-import type { ClientToServerEvents, ServerToClientEvents } from '@tripla/protocol';
+import type { ClientToServerEvents, HandshakeAuth, ServerToClientEvents } from '@tripla/protocol';
 import { type Socket, io } from 'socket.io-client';
+import { localTimeZone } from './time';
 
 export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
@@ -21,4 +22,6 @@ export const SERVER_URL = resolveServerUrl();
 export const socket: GameSocket = io(SERVER_URL, {
     autoConnect: false,
     withCredentials: true, // send the session cookie to the server (a different port/origin)
+    // Your time zone decides your puzzle day (like Wordle: a new puzzle at your local midnight).
+    auth: (send) => send({ timeZone: localTimeZone() } satisfies HandshakeAuth),
 });

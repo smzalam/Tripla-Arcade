@@ -142,6 +142,16 @@ export class IdentityStore {
         return (await verifyPassword(row.passwordHash, password)) ? toUserInfo(row) : null;
     }
 
+    /** Changes a user's display name. Returns the updated user, or null if there is no such user. */
+    async setNickname(userId: string, nickname: string): Promise<UserInfo | null> {
+        const [row] = await this.db
+            .update(users)
+            .set({ nickname })
+            .where(eq(users.id, userId))
+            .returning({ id: users.id, nickname: users.nickname, username: users.username });
+        return row ? toUserInfo(row) : null;
+    }
+
     private async usernameTaken(username: string): Promise<boolean> {
         const [row] = await this.db.select({ id: users.id }).from(users).where(lowerUsername(username));
         return row !== undefined;

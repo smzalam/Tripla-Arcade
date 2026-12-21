@@ -136,9 +136,17 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
     /* --------------------------------- Rooms -------------------------------- */
 
-    const createRoom = useCallback<RoomContextValue['createRoom']>(async (gameType) => {
+    const createRoom = useCallback<RoomContextValue['createRoom']>(async (createRequest) => {
         const result = await request<RoomView>(() =>
-            socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:create', { gameType }),
+            socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:create', createRequest),
+        );
+        if (result.ok) setRoom(result.data);
+        return result;
+    }, []);
+
+    const updateSettings = useCallback<RoomContextValue['updateSettings']>(async (settings) => {
+        const result = await request<RoomView>(() =>
+            socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:settings', { settings }),
         );
         if (result.ok) setRoom(result.data);
         return result;
@@ -164,6 +172,11 @@ export function RoomProvider({ children }: { children: ReactNode }) {
 
     const rematch = useCallback<RoomContextValue['rematch']>(
         () => request(() => socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('game:rematch')),
+        [],
+    );
+
+    const activatePowerUp = useCallback<RoomContextValue['activatePowerUp']>(
+        (target) => request(() => socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('game:powerup', { target })),
         [],
     );
 
@@ -199,6 +212,15 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         return result;
     }, [identityChanged]);
 
+    const setNickname = useCallback<RoomContextValue['setNickname']>(
+        async (nickname) => {
+            const result = await postApi<UserInfo>('/me/nickname', { nickname });
+            if (result.ok) await identityChanged(); // the socket picks up the new name when it reconnects
+            return result;
+        },
+        [identityChanged],
+    );
+
     const dismissNotice = useCallback(() => setNotice(null), []);
 
     const value = useMemo<RoomContextValue>(
@@ -209,15 +231,35 @@ export function RoomProvider({ children }: { children: ReactNode }) {
             notice,
             dismissNotice,
             createRoom,
+            updateSettings,
             joinRoom,
             leaveRoom,
             move,
             rematch,
+            activatePowerUp,
+            setNickname,
             signUp,
             logIn,
             logOut,
         }),
-        [connection, user, room, notice, dismissNotice, createRoom, joinRoom, leaveRoom, move, rematch, signUp, logIn, logOut],
+        [
+            connection,
+            user,
+            room,
+            notice,
+            dismissNotice,
+            createRoom,
+            updateSettings,
+            joinRoom,
+            leaveRoom,
+            move,
+            rematch,
+            activatePowerUp,
+            setNickname,
+            signUp,
+            logIn,
+            logOut,
+        ],
     );
 
     return <RoomContext.Provider value={value}>{children}</RoomContext.Provider>;

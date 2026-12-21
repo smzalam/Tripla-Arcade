@@ -1,15 +1,12 @@
 import { createContext, useContext } from 'react';
 
 /**
- * Player preferences. Only the theme does anything yet: timer, walls and power-ups
- * become per-room settings chosen before a game starts (Phase 8).
+ * This browser's preferences (saved in localStorage). Game settings such as the turn timer
+ * belong to a room instead, and are chosen by its host.
  */
 export interface SettingsContextValue {
     readonly lightMode: boolean;
     toggleLightMode(): void;
-    toggleTimer(): void;
-    toggleWalls(): void;
-    togglePowerUps(): void;
 }
 
 export const SettingsContext = createContext<SettingsContextValue | null>(null);

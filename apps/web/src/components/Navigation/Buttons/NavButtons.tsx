@@ -13,6 +13,7 @@ const NavButtons = ({ isActive, setIsActive, url, Icon, label }: NavButtonsProps
     return (
         <button
             onClick={() => setIsActive(url)}
+            aria-label={label}
             aria-current={isActive === url ? 'page' : undefined}
             className={classNames(
                 'group flex flex-col transition-all duration-500 flex-initial justify-center place-items-center h-full w-full',
@@ -22,14 +23,14 @@ const NavButtons = ({ isActive, setIsActive, url, Icon, label }: NavButtonsProps
         >
             <Icon
                 className={classNames(
-                    'w-16 h-16 pt-2',
+                    'w-10 h-10 md:w-16 md:h-16 pt-1 md:pt-2',
                     { 'text-primary': isActive === url },
                     { 'text-secondary': isActive !== url },
                 )}
             />
             <span
                 className={classNames(
-                    'max-w-0 whitespace-nowrap overflow-hidden transition-all duration-1000 ease-in-out group-hover:max-w-md group-hover:p-2 ',
+                    'max-md:hidden max-w-0 whitespace-nowrap overflow-hidden transition-all duration-1000 ease-in-out group-hover:max-w-md group-hover:p-2 ',
                     { 'max-w-md text-white p-2': isActive === url },
                     { 'text-nav': isActive !== url },
                 )}

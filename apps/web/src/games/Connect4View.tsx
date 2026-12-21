@@ -7,7 +7,7 @@ import { winningCellsOf } from './winningCells';
 const DISCS = { 0: '●', 1: '●' } as const;
 
 /** Click anywhere in a column to drop a piece into it. */
-function Connect4View({ state, seat, connected, onMove }: GameViewProps<Connect4State>) {
+function Connect4View({ state, seat, connected, onMove, targeting }: GameViewProps<Connect4State>) {
     const playable = useMemo<ReadonlySet<CoordKey>>(() => {
         if (!connected) return new Set();
         const columns = new Set(connect4.getValidMoves(state, seat).map((m) => m.column));
@@ -18,11 +18,11 @@ function Connect4View({ state, seat, connected, onMove }: GameViewProps<Connect4
         <Board
             board={state.board}
             pieces={DISCS}
-            playableCells={playable}
+            playableCells={targeting?.cells ?? playable}
             winningCells={winningCellsOf(state)}
             dropAnimation
             describe={(at) => (playable.has(toKey(at)) ? `, drop in column ${at.x + 1}` : '')}
-            onCellClick={(cell) => void onMove({ column: cell.x })}
+            onCellClick={(cell) => (targeting ? targeting.pick(cell) : void onMove({ column: cell.x }))}
         />
     );
 }

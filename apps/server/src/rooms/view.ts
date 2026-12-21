@@ -1,3 +1,4 @@
+import { puzzleNumber } from '@tripla/engine';
 import type { RoomView } from '@tripla/protocol';
 import type { Room } from './RoomManager';
 
@@ -13,8 +14,16 @@ export const toRoomView = (room: Room): RoomView => ({
         connected: p.connected,
         reconnectBy: p.reconnectBy,
         wantsRematch: p.wantsRematch,
+        attempt: p.attempt,
     })),
     game: room.game,
     forfeitedBy: room.forfeitedBy,
+    mode: room.mode,
+    settings: room.settings,
+    daily: room.daily
+        ? { date: room.daily.date, number: puzzleNumber(room.daily.date), counts: room.daily.counts, reason: room.daily.reason }
+        : null,
+    turnDeadline: room.turnDeadline,
+    timeouts: { ...room.timeouts },
     serverTime: Date.now(),
 });

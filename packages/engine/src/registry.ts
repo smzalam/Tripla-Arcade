@@ -34,7 +34,7 @@ export type MoveOf<T extends GameType> = Parameters<DefinitionOf<T>['applyMove']
 export type ConfigOf<T extends GameType> = NonNullable<Parameters<DefinitionOf<T>['createState']>[0]>;
 
 /** The state of any game: what the server stores and sends without caring which game it is. */
-export type AnyGameState = StateOf<GameType>;
+export type AnyGameState = StateOf<GameType> & Pick<BaseGameState, 'powerUp'>;
 
 /**
  * A game's rules, for code that handles every game the same way (the server).

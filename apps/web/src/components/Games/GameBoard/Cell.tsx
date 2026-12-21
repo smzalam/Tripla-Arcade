@@ -2,6 +2,7 @@ import type { Seat } from '@tripla/engine';
 import classNames from 'classnames';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
+import { specialIcon } from '../../../lib/specials';
 
 export interface CellProps {
     sizeClass: string;
@@ -78,8 +79,8 @@ function Cell(props: CellProps) {
             )}
             {overlay}
             {special && (
-                <span className="absolute top-0 right-1 text-accent text-base sm:text-xl" title="Special cell" aria-hidden>
-                    ★
+                <span className="absolute top-0 right-1 text-accent text-base sm:text-xl" aria-hidden>
+                    {specialIcon(special)}
                 </span>
             )}
         </motion.button>

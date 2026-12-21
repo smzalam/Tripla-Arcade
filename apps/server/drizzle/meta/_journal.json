@@ -8,6 +8,13 @@
       "when": 1797852283314,
       "tag": "0000_users_and_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797856675317,
+      "tag": "0001_daily_progress_and_results",
+      "breakpoints": true
     }
   ]
 }

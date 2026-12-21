@@ -5,7 +5,7 @@ import { GAME_INFO } from '../lib/games';
 import type { GameViewProps } from './types';
 import { winningCellsOf } from './winningCells';
 
-function TicTacToeView({ state, seat, connected, onMove }: GameViewProps<TicTacToeState>) {
+function TicTacToeView({ state, seat, connected, onMove, targeting }: GameViewProps<TicTacToeState>) {
     const playable = useMemo<ReadonlySet<CoordKey>>(
         () => new Set(connected ? ticTacToe.getValidMoves(state, seat).map(toKey) : []),
         [state, seat, connected],
@@ -14,9 +14,9 @@ function TicTacToeView({ state, seat, connected, onMove }: GameViewProps<TicTacT
         <Board
             board={state.board}
             pieces={GAME_INFO['tic-tac-toe'].pieces}
-            playableCells={playable}
+            playableCells={targeting?.cells ?? playable}
             winningCells={winningCellsOf(state)}
-            onCellClick={(cell) => void onMove(cell)}
+            onCellClick={(cell) => (targeting ? targeting.pick(cell) : void onMove(cell))}
         />
     );
 }

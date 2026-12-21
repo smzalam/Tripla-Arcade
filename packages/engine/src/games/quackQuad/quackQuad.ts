@@ -1,7 +1,8 @@
 import { type Board, type MapDefinition, allCoords, buildBoard, getCell, isBlocked, setPiece } from '../../core/board';
 import { type Coord, DIRECTIONS, type DirectionName, sameCoord, step } from '../../core/coords';
 import { type GameDefinition, type GameResult, SEATS, type Seat, otherSeat } from '../../core/game';
-import { type LineWinRule, findLineThrough } from '../../core/lines';
+import type { LineWinRule } from '../../core/lines';
+import { type SpecialId, lineAfterMove, triggerSpecial } from '../../core/specials';
 
 export const QUACK_QUAD = 'quack-quad';
 
@@ -118,6 +119,36 @@ export const findQuad = (board: Board, at: Coord, seat: Seat): Coord[] | null =>
     return null;
 };
 
+/** Any 2×2 quad of `seat`'s on the board. */
+const findAnyQuad = (board: Board, seat: Seat): Coord[] | null => {
+    for (const c of allCoords(board)) {
+        const quad = getCell(board, c)?.piece === seat ? findQuad(board, c, seat) : null;
+        if (quad) return quad;
+    }
+    return null;
+};
+
+/** The shape win after a move (see lineAfterMove: specials can complete shapes away from `to`). */
+const shapeAfterMove = (
+    board: Board,
+    to: Coord,
+    seat: Seat,
+    rule: QuackQuadWinRule,
+    fired: SpecialId | null,
+): { winner: Seat; line: Coord[] } | null => {
+    if (rule.kind === 'line') return lineAfterMove(board, to, seat, rule, fired);
+    if (rule.kind !== 'quad') return null;
+    if (fired === null || fired === 'rubicon') {
+        const quad = findQuad(board, to, seat);
+        return quad ? { winner: seat, line: quad } : null;
+    }
+    for (const s of [seat, otherSeat(seat)]) {
+        const quad = findAnyQuad(board, s);
+        if (quad) return { winner: s, line: quad };
+    }
+    return null;
+};
+
 export const claimsOf = (board: Board, seat: Seat): number =>
     allCoords(board).filter((c) => getCell(board, c)?.piece === seat).length;
 
@@ -165,7 +196,9 @@ export const quackQuad: GameDefinition<QuackQuadState, QuackQuadMove, QuackQuadC
         const to = glideTarget(state, from, move.direction);
         if (!to) return { ok: false, error: 'invalid_move' }; // the duck can't move that way
 
-        const board = setPiece(state.board, to, seat); // claims (or flips) the landing cell
+        // Claims (or flips) the landing cell, then sets off any special there.
+        const special = triggerSpecial(setPiece(state.board, to, seat), to, seat);
+        const board = special.board;
         const mine: [Coord, Coord] = [state.ducks[seat][0], state.ducks[seat][1]];
         mine[move.duck] = to;
         const moved: QuackQuadState = {
@@ -177,18 +210,13 @@ export const quackQuad: GameDefinition<QuackQuadState, QuackQuadMove, QuackQuadC
         };
 
         // A shape win ends the game at once.
-        const rule = state.winRule;
-        const shape =
-            rule.kind === 'quad'
-                ? findQuad(board, to, seat)
-                : rule.kind === 'line'
-                  ? findLineThrough(board, to, rule)
-                  : null;
-        if (shape) return { ok: true, state: { ...moved, result: { status: 'won', winner: seat, line: shape } } };
+        const win = shapeAfterMove(board, to, seat, state.winRule, special.fired);
+        if (win) return { ok: true, state: { ...moved, result: { status: 'won', ...win } } };
 
         // Next turn: the opponent if they can move (and have moves left); otherwise they pass.
         const canPlay = (s: Seat) => moved.moves[s] < state.movesEach && validMovesFor(moved, s).length > 0;
         const opponent = otherSeat(seat);
+        if (special.extraTurn && canPlay(seat)) return { ok: true, state: { ...moved, turn: seat } };
         if (canPlay(opponent)) return { ok: true, state: { ...moved, turn: opponent } };
         if (canPlay(seat)) return { ok: true, state: { ...moved, turn: seat } };
         // Nobody can move (turn cap reached, or boxed in): decided on claimed cells.

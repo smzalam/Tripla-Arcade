@@ -2,12 +2,16 @@ import { type GameType, isGameType } from '@tripla/engine';
 import {
     type AckResult,
     type ClientToServerEvents,
+    type HandshakeAuth,
     NOT_SIGNED_IN,
+    type RoomSettings,
+    TURN_TIMER_CHOICES,
     type ServerToClientEvents,
     type UserInfo,
 } from '@tripla/protocol';
 import type { Server, Socket } from 'socket.io';
 import { z } from 'zod';
+import type { DailyService } from '../daily/DailyService';
 import type { IdentityStore } from '../identity/IdentityStore';
 import { readSessionToken } from '../identity/sessionCookie';
 import type { Logger } from '../logger';
@@ -28,7 +32,16 @@ export const roomChannel = (code: string) => `room:${code}`;
 export const userChannel = (userId: string) => `user:${userId}`;
 
 // Payloads come from the network, so their shape is checked before use.
-const CreateRoomPayload = z.object({ gameType: z.custom<GameType>(isGameType) });
+const Settings = z.object({
+    turnSeconds: z.custom<RoomSettings['turnSeconds']>((v) => (TURN_TIMER_CHOICES as readonly unknown[]).includes(v)),
+    mapId: z.string().max(40).nullable(),
+});
+const CreateRoomPayload = z.discriminatedUnion('mode', [
+    z.object({ mode: z.literal('daily'), settings: Settings.optional() }),
+    z.object({ mode: z.literal('practice'), gameType: z.custom<GameType>(isGameType), settings: Settings.optional() }),
+]);
+const SettingsPayload = z.object({ settings: Settings });
+const PowerUpPayload = z.object({ target: z.object({ x: z.number().int(), y: z.number().int() }).nullable() });
 const JoinRoomPayload = z.object({ code: z.string().max(20) });
 const MovePayload = z.object({ move: z.unknown() });
 
@@ -39,10 +52,11 @@ const toAck = (result: RoomResult): AckResult => (result.ok ? { ok: true, data: 
 interface Deps {
     rooms: RoomManager;
     identity: IdentityStore;
+    daily: DailyService;
     logger: Logger;
 }
 
-export const attachSocketHandlers = (io: GameServer, { rooms, identity, logger }: Deps): void => {
+export const attachSocketHandlers = (io: GameServer, { rooms, identity, daily, logger }: Deps): void => {
     // Identify every connection from its session cookie. Without a valid one the connection is
     // refused with NOT_SIGNED_IN, and the client calls POST /auth/session and tries again.
     io.use(async (socket, next) => {
@@ -51,6 +65,9 @@ export const attachSocketHandlers = (io: GameServer, { rooms, identity, logger }
             const session = token ? await identity.findSession(token) : null;
             if (!session) return next(new Error(NOT_SIGNED_IN));
             socket.data.user = session.user;
+            // The room manager reads daily progress from memory: load this player's recent days now.
+            const { timeZone } = (socket.handshake.auth ?? {}) as HandshakeAuth;
+            await daily.loadUser(session.user.userId, typeof timeZone === 'string' ? timeZone : undefined);
             next();
         } catch (err) {
             logger.error({ err }, 'socket sign-in failed');
@@ -102,7 +119,7 @@ export const attachSocketHandlers = (io: GameServer, { rooms, identity, logger }
                 if (!parsed.success) return BAD_REQUEST;
 
                 const previous = rooms.roomOf(userId)?.code;
-                const result = rooms.create(user, parsed.data.gameType);
+                const result = rooms.create(user, parsed.data);
                 if (!result.ok) return result;
 
                 moveUserBetweenChannels(previous, result.room.code);
@@ -110,6 +127,15 @@ export const attachSocketHandlers = (io: GameServer, { rooms, identity, logger }
                 socket.to(userChannel(userId)).emit('room:update', view); // the user's other tabs
                 log.info({ room: view.code, gameType: view.gameType }, 'room created');
                 return { ok: true, data: view };
+            }),
+        );
+
+        socket.on('room:settings', (payload, ack) =>
+            respond('room:settings', ack, () => {
+                const parsed = SettingsPayload.safeParse(payload);
+                if (!parsed.success) return BAD_REQUEST;
+                const result = rooms.updateSettings(userId, parsed.data.settings);
+                return result.ok ? { ok: true, data: toRoomView(result.room) } : result;
             }),
         );
 
@@ -156,6 +182,14 @@ export const attachSocketHandlers = (io: GameServer, { rooms, identity, logger }
 
         socket.on('game:rematch', (ack) =>
             respond('game:rematch', ack, () => toAck(rooms.requestRematch(userId))),
+        );
+
+        socket.on('game:powerup', (payload, ack) =>
+            respond('game:powerup', ack, () => {
+                const parsed = PowerUpPayload.safeParse(payload);
+                if (!parsed.success) return BAD_REQUEST;
+                return toAck(rooms.usePowerUp(userId, parsed.data.target));
+            }),
         );
 
         socket.on('disconnect', (reason) => {

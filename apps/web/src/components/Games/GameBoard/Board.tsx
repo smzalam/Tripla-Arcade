@@ -4,7 +4,9 @@ import {
     type Coord,
     type CoordKey,
     type EdgeKey,
+    SPECIALS,
     type Seat,
+    type SpecialId,
     fromKey,
     getCell,
     toKey,
@@ -75,7 +77,7 @@ function Board(props: BoardProps) {
                             ariaLabel={cellLabel(
                                 at,
                                 label,
-                                `${cell.special ? ', special cell' : ''}${describe?.(at, cell) ?? ''}`,
+                                `${cell.special ? `, special cell: ${SPECIALS[cell.special as SpecialId]?.name ?? cell.special}` : ''}${describe?.(at, cell) ?? ''}`,
                             )}
                             onClick={() => onCellClick(at)}
                         />

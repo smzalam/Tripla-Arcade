@@ -1,7 +1,8 @@
-import { type Board, type MapDefinition, buildBoard, getCell, isBlocked, isFull, setPiece } from '../../core/board';
+import { type Board, type MapDefinition, buildBoard, getCell, isBlocked, setPiece } from '../../core/board';
 import type { Coord } from '../../core/coords';
 import { type GameDefinition, type GameResult, type Seat, otherSeat } from '../../core/game';
-import { type LineWinRule, findLineThrough } from '../../core/lines';
+import type { LineWinRule } from '../../core/lines';
+import { lineAfterMove, triggerSpecial } from '../../core/specials';
 import { CONNECT_4_STANDARD_MAP, CONNECT_4_STANDARD_RULE } from './maps';
 
 export const CONNECT_4 = 'connect-4';
@@ -52,6 +53,12 @@ export const dropTarget = (board: Board, column: number): Coord | undefined => {
     }
 };
 
+/** True while some column can still take a piece. */
+const hasRoom = (board: Board): boolean => {
+    for (let column = 0; column < board.width; column++) if (dropTarget(board, column)) return true;
+    return false;
+};
+
 export const connect4: GameDefinition<Connect4State, Connect4Move, Connect4Config> = {
     type: CONNECT_4,
 
@@ -86,11 +93,14 @@ export const connect4: GameDefinition<Connect4State, Connect4Move, Connect4Confi
         const at = dropTarget(state.board, column);
         if (!at) return { ok: false, error: 'occupied' }; // the column is full
 
-        const board = setPiece(state.board, at, seat);
-        const line = findLineThrough(board, at, state.winRule);
+        const special = triggerSpecial(setPiece(state.board, at, seat), at, seat);
+        const board = special.board;
+        const win = lineAfterMove(board, at, seat, state.winRule, special.fired);
         let result: GameResult = PLAYING;
-        if (line) result = { status: 'won', winner: seat, line };
-        else if (isFull(board)) result = { status: 'draw' };
+        if (win) result = { status: 'won', winner: win.winner, line: win.line };
+        // A draw when no column takes a piece (walls and gaps can leave cells nobody can reach).
+        else if (!hasRoom(board)) result = { status: 'draw' };
+        const again = special.extraTurn;
 
         return {
             ok: true,
@@ -98,7 +108,7 @@ export const connect4: GameDefinition<Connect4State, Connect4Move, Connect4Confi
                 ...state,
                 board,
                 result,
-                turn: result.status === 'playing' ? otherSeat(seat) : seat,
+                turn: result.status === 'playing' && !again ? otherSeat(seat) : seat,
                 history: [...state.history, at],
             },
         };

@@ -13,5 +13,5 @@ export const openTestDatabase = async (): Promise<Database> => {
 
 /** Deletes every row (sessions go with their users). */
 export const resetDatabase = async ({ db }: Database): Promise<void> => {
-    await db.execute(sql`TRUNCATE users CASCADE`);
+    await db.execute(sql`TRUNCATE users, game_results CASCADE`);
 };

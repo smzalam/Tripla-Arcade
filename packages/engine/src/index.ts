@@ -19,3 +19,11 @@ export * from './games/quillThrill/passages';
 
 // Registry of every game
 export * from './registry';
+
+// Special cells and the daily puzzle
+export * from './core/specials';
+export * from './daily/dates';
+export * from './daily/random';
+export * from './daily/maps';
+export * from './daily/powerUps';
+export * from './daily/daily';

@@ -4,7 +4,9 @@ import express from 'express';
 import { Server } from 'socket.io';
 import type { Config } from './config';
 import type { Db } from './db/client';
+import { DailyService } from './daily/DailyService';
 import { createAuthRouter } from './http/auth';
+import { createPlayerRouter } from './http/player';
 import { IdentityStore } from './identity/IdentityStore';
 import type { Logger } from './logger';
 import { RoomManager } from './rooms/RoomManager';
@@ -16,6 +18,7 @@ export interface App {
     readonly io: GameServer;
     readonly rooms: RoomManager;
     readonly identity: IdentityStore;
+    readonly daily: DailyService;
     /** Stops accepting connections, closes every room and frees resources (not the database). */
     close(): Promise<void>;
 }
@@ -44,7 +47,12 @@ export const createApp = ({ config, logger, db }: AppDeps): App => {
     /* ----------------------------- Socket.IO ---------------------------- */
     const io: GameServer = new Server(httpServer, { cors: corsOptions });
 
+    const daily = new DailyService(db, logger);
     const rooms = new RoomManager({
+        daily,
+        onCountedGameStart: (userIds, date, at) => daily.gameStarted(userIds, date, at),
+        onPowerUpUsed: (userId, date) => daily.powerUpUsed(userId, date),
+        onGameEnd: (game) => daily.gameEnded(game),
         reconnectGraceMs: config.reconnectGraceMs,
         idleRoomMs: config.idleRoomMs,
         onChange: (room) => io.to(roomChannel(room.code)).emit('room:update', toRoomView(room)),
@@ -55,7 +63,7 @@ export const createApp = ({ config, logger, db }: AppDeps): App => {
         },
     });
     const identity = new IdentityStore(db);
-    attachSocketHandlers(io, { rooms, identity, logger });
+    attachSocketHandlers(io, { rooms, identity, daily, logger });
 
     /* ------------------------------ Routes ------------------------------ */
     // For the host's health check and uptime monitors.
@@ -64,6 +72,7 @@ export const createApp = ({ config, logger, db }: AppDeps): App => {
     });
 
     app.use('/auth', createAuthRouter({ config, identity, rooms, logger }));
+    app.use(createPlayerRouter({ config, identity, daily, rooms, logger }));
 
     // Development only: see every live room in the browser.
     if (config.nodeEnv !== 'production') {
@@ -81,10 +90,12 @@ export const createApp = ({ config, logger, db }: AppDeps): App => {
         io,
         rooms,
         identity,
+        daily,
         close: async () => {
             clearInterval(sweeper);
             rooms.closeAll('server_shutdown');
             await io.close(); // also closes httpServer
+            await daily.flush(); // finish saving before the database closes
         },
     };
 };

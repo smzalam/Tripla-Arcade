@@ -11,7 +11,7 @@ const PIECES = GAME_INFO['ultimate-tic-tac-toe'].pieces;
 const CELL_SIZE = 'h-8 w-8 sm:h-11 sm:w-11 xl:h-12 xl:w-12';
 
 /** Nine small boards; the ones you may play in are outlined, finished ones show who won them. */
-function UltimateView({ state, seat, connected, onMove }: GameViewProps<UltimateState>) {
+function UltimateView({ state, seat, connected, onMove, targeting }: GameViewProps<UltimateState>) {
     const playable = useMemo<ReadonlySet<CoordKey>>(
         () => new Set(connected ? ultimateTicTacToe.getValidMoves(state, seat).map(toKey) : []),
         [state, seat, connected],
@@ -43,11 +43,11 @@ function UltimateView({ state, seat, connected, onMove }: GameViewProps<Ultimate
                                         piece={cell?.piece ?? null}
                                         label={label}
                                         special={null}
-                                        playable={playable.has(key)}
+                                        playable={(targeting?.cells ?? playable).has(key)}
                                         winning={winning.has(key)}
-                                        dim={playing && !active}
+                                        dim={playing && !active && !targeting}
                                         ariaLabel={cellLabel(at, label, `, small board ${b + 1}`)}
-                                        onClick={() => void onMove(at)}
+                                        onClick={() => (targeting ? targeting.pick(at) : void onMove(at))}
                                     />
                                 </div>
                             );

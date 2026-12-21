@@ -132,38 +132,38 @@ Notes: sign-up, login and logout are refused while you're in a room (your game i
 
 ## Phase 7 — The daily system
 
-- [ ] Map definitions per game (JSON or TS): shapes, walls, special-cell slots; at least ~7 per game to start
-- [ ] Win-rule variants per game (e.g. line of 4 on a larger TTT map, "corners", "must pass through a special cell")
-- [ ] Special cells: `{ id, name, historicalEvent, description, effect }` with effect handlers in the engine (extra turn, skip turn, flip a neighbour, ...)
-- [ ] Power-up cards: `{ id, name, description, target: 'map' | 'pieces', apply() }` in the engine (add/remove a wall, swap pieces, remove a piece, block a cell for one turn, ...)
-- [ ] Engine tests for every special cell and power-up
-- [ ] `getDailyConfig(date)`: a deterministic seeded generator (same date → same game/map/rules/cells/power-ups), cached in `DailyConfig`. **No cron job needed.**
-- [ ] `GET /daily` endpoint
-- [ ] Deal one power-up per user per day; track `used`; server event `usePowerUp` checked against the engine and DB
-- [ ] Web: today's game on the home page / game picker; Details modal shows the real map, rules, special cells with their history text
-- [ ] Web: power-up card in the game UI, targeting mode, "used" state
-- [ ] Toggle between daily and standard rules (per room, see Phase 8)
-- [ ] Attempts: the server checks both players have attempts left before a room plays daily rules; each finished daily game uses one; a win ends the day
-- [ ] Streaks: update on the first win of a day; reset when a day is missed or attempts run out (worked out from the player's puzzle date, no cron job)
-- [ ] Web: "Attempt 2 of 5" in the game, and a "Day done, come back tomorrow (next puzzle in 5h 12m)" screen with today's result
+- [x] Map definitions per game in TS (`packages/engine/src/daily/maps.ts`): shapes, walls, special-cell slots; 8 Tic Tac Toe, 7 Connect 4, 7 Quack Quad maps. Ultimate uses the standard board with daily win rules; Quill Thrill's "maps" are passage kinds
+- [x] Win-rule variants per game (line length, "most cells/boards", Quack Quad quad vs. most cells after N moves, Quill Thrill first/accuracy/fewest mistakes)
+- [x] Special cells (`core/specials.ts`): Rubicon (extra turn), Trojan Horse (flip neighbours), Berlin Wall (knock down walls), each with its historical event
+- [x] Power-ups (`daily/powerUps.ts`): Forced March (move twice) and Sabotage (remove an opponent's piece). More can be added later as content
+- [x] Engine tests for every special cell and power-up, plus a year of seeded random playouts
+- [x] `getDailyPuzzle(date)`: deterministic seeded generator (same date → same game/map/rules/cells/power-up). Games rotate in shuffled 5-day blocks with no repeats across blocks. **No DB table or cron job needed**
+- [x] `GET /daily?tz=`: today's puzzle, the caller's progress, stats and recent history
+- [x] One power-up per player per daily game day; the server checks it against the engine and records its use
+- [x] Web: today's puzzle card on the game picker; Details modal shows the real map, rules, special cells with their history text
+- [x] Web: power-up button in the game, targeting mode for Sabotage, "used" state
+- [x] Daily vs. practice is chosen when the room is created ("Play today's puzzle" vs. "Practise <game>"), not a toggle. Practice rooms can be any game with standard rules and a map of your choice, never counted
+- [x] Attempts: a daily room counts only if both players have attempts left and are on the same puzzle date; each finished counted game uses one; a win ends the day
+- [x] Streaks: worked out from the stored days (no cron job); kept while today is in progress, reset when a day is missed or all attempts are used without a win
+- [x] Web: "Daily #N · Attempt 2 of 5" in the game, "Day done" card with the result and a countdown to the next puzzle
 
 ## Phase 8 — Room settings & timer
 
-- [ ] Settings live in the **room config**, not in browser state: timer on/off and seconds, walls on/off, power-ups on/off, daily or standard rules
-- [ ] The host sets them on the waiting screen; the guest sees them; the server locks them when the game starts
-- [ ] Server turn timer: deadline in the state; on expiry make a random valid move for that player; forfeit after 3 timeouts in a row; cancel on move or disconnect (Quill Thrill: an overall race time limit instead)
-- [ ] Web: countdown from the server's deadline (the client decides nothing)
-- [ ] Settings modal keeps only client preferences (light/dark theme, saved in `localStorage`; fix the inverted dark-mode naming)
+- [x] Settings live in the **room** (`turnSeconds`, `mapId` for practice), not in browser state. Walls / power-ups are part of the daily puzzle rather than toggles
+- [x] The host sets them on the waiting screen; the guest sees them; the server locks them when the game starts (`already_started`, `not_host`)
+- [x] Server turn timer: deadline in the room view; on expiry a random valid move is made; forfeit after 3 timeouts in a row; reset by moving. The timer keeps running while a player is disconnected (that's what makes the 3-timeout forfeit work). Quill Thrill keeps its race time limit
+- [x] Web: countdown from the server's deadline, corrected for clock skew
+- [x] Settings modal keeps only the light/dark theme, saved in `localStorage`
 
 ## Phase 9 — Results, leaderboard, profile, guide
 
-- [ ] Save a `GameResult` at every game end (players, outcome, start/end times, daily or standard, settings)
-- [ ] Track first-win time per user per day using the Phase 0 definition; only daily-rules games count
-- [ ] `GET /leaderboard?date=`: ranked, paginated, includes the caller's own rank
-- [ ] Leaderboard page (today + past days)
-- [ ] Stats modal (shown after the day ends and from the nav): days played, win %, current/best streak, "won on attempt" bar chart
-- [ ] Profile page: stats, history, today's power-up, change display name
-- [ ] Guide page: each game's rules; how maps, walls, special cells, power-ups, and the leaderboard work
+- [x] Save a `game_results` row at every game end (players, winner, forfeit, start/end times, daily or practice, counted or not, settings)
+- [x] Track first-start and first-win time per user per day (`daily_progress`); only counted daily games count
+- [x] `GET /leaderboard?date=&offset=`: ranked by time to solve, then attempt, then finish time; 50 per page; includes the caller's own rank; marked final 36h after the day starts in UTC
+- [x] Leaderboard page (today + past days, paginated)
+- [x] Stats modal (from the day-done card) and on the profile: days played, win %, current/best streak, "won on attempt" bar chart with a table for screen readers
+- [x] Profile page: stats, today's power-up, change display name (`POST /me/nickname`), account. History is on the game picker
+- [x] Guide page: each game's rules; how the daily puzzle, maps, walls, special cells, power-ups, attempts, timer and the leaderboard work
 
 ## Phase 10 — Polish
 
@@ -206,6 +206,7 @@ Hosting note: the server keeps long-lived WebSocket connections and in-memory ro
 
 - [ ] Watch errors and logs for the first week
 - [ ] Add maps, special cells, and power-ups over time (only content changes, thanks to the engine)
+- [ ] Quill Thrill twists still to do: obstacle words and special words (passage kinds and win rules are done)
 - [ ] Clean up guests that never came back (no session left and no games), and expired sessions
 - [ ] Anti-cheat for the leaderboard (e.g. flag a first win that seems impossibly fast, one account farming wins against a second account)
 - [ ] Ideas: spectators, in-game chat, friends/challenges, matchmaking for players with no friend online

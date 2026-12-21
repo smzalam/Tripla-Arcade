@@ -26,7 +26,9 @@ export type MoveError =
     | 'invalid_move' // the move is malformed, or not allowed by the rules
     | 'wrong_board' // Ultimate Tic Tac Toe: you must play in the highlighted small board
     | 'not_started' // a race game's countdown is still running
-    | 'too_fast'; // a race game: faster than any human can type
+    | 'too_fast' // a race game: faster than any human can type
+    | 'no_power_up' // no power-up to use (none today, or already used)
+    | 'invalid_target'; // a power-up aimed at a cell it can't be used on
 
 export type MoveOutcome<TState> =
     | { readonly ok: true; readonly state: TState }
@@ -51,6 +53,17 @@ export interface BaseGameState {
     readonly result: GameResult;
     /** Whose turn it is. Real-time games (both play at once) keep this at 0 and ignore it. */
     readonly turn: Seat;
+    /** Daily games: the day's power-up and who still has it (see daily/powerUps.ts). */
+    readonly powerUp?: PowerUpState | null;
+}
+
+/** The power-up in a daily game. */
+export interface PowerUpState {
+    readonly id: string;
+    /** Whether each seat can still use it (false if already used today). */
+    readonly available: Readonly<Record<Seat, boolean>>;
+    /** A seat that gets to move again after its next move (the "double-move" power-up). */
+    readonly extraTurnFor: Seat | null;
 }
 
 /**

@@ -16,17 +16,19 @@ function Modal({ openModal, closeModal, children }: ModalProps) {
     }, [openModal]);
 
     return (
-        <dialog ref={ref} onCancel={closeModal} className="h-max w-1/2 rounded-lg bg-background">
-            <div className="flex justify-between">
-                {children}
-                <button
-                    onClick={closeModal}
-                    aria-label="Close"
-                    className="hover:bg-gray-200 hover:opacity-50 p-10 text-text hover:text-black"
-                >
-                    X
-                </button>
-            </div>
+        <dialog
+            ref={ref}
+            onCancel={closeModal}
+            className="relative h-max max-h-[90vh] w-[min(95vw,56rem)] overflow-y-auto rounded-lg bg-background backdrop:bg-black/60"
+        >
+            <button
+                onClick={closeModal}
+                aria-label="Close"
+                className="absolute right-3 top-3 rounded-md px-3 py-1 text-2xl text-text hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+            >
+                ×
+            </button>
+            <div className="pr-10">{children}</div>
         </dialog>
     );
 }

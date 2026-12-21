@@ -18,7 +18,12 @@ const Dashboard = () => {
     const inRoom = room !== null;
 
     return (
-        <motion.div layout className={classNames('bg-background w-full grid', { 'grid-cols-[0.2fr_2fr]': !inRoom })}>
+        <motion.div
+            layout
+            className={classNames('bg-background w-full grid', {
+                'md:grid-cols-[0.2fr_2fr]': !inRoom,
+            })}
+        >
             <StatusBanner />
             <AnimatePresence mode="wait">
                 {inRoom ? (
@@ -36,8 +41,14 @@ const Dashboard = () => {
                             }}
                             className={classNames(
                                 'flex justify-evenly',
-                                { 'flex-row w-screen': isActive === '/' },
-                                { 'ml-10 flex-col h-screen': isActive !== '/' },
+                                {
+                                    'flex-col md:flex-row w-screen h-screen md:h-auto justify-center':
+                                        isActive === '/',
+                                },
+                                {
+                                    'md:ml-10 md:flex-col md:h-screen max-md:fixed max-md:inset-x-0 max-md:bottom-0 max-md:z-30 max-md:border-t max-md:border-white/10 max-md:bg-background':
+                                        isActive !== '/',
+                                },
                             )}
                         >
                             <Home isActive={isActive} setIsActive={setIsActive} />

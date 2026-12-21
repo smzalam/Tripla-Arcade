@@ -9,7 +9,8 @@ import {
 } from '../../core/board';
 import type { Coord } from '../../core/coords';
 import { type GameDefinition, type GameResult, type Seat, otherSeat } from '../../core/game';
-import { type LineWinRule, findLineThrough } from '../../core/lines';
+import type { LineWinRule } from '../../core/lines';
+import { lineAfterMove, triggerSpecial } from '../../core/specials';
 import { TIC_TAC_TOE_STANDARD_MAP, TIC_TAC_TOE_STANDARD_RULE } from './maps';
 
 export const TIC_TAC_TOE = 'tic-tac-toe';
@@ -69,12 +70,14 @@ export const ticTacToe: GameDefinition<TicTacToeState, TicTacToeMove, TicTacToeC
         if (cell.piece !== null) return { ok: false, error: 'occupied' };
 
         const at = { x: move.x, y: move.y }; // copy, so no outside object ends up in the state
-        const board = setPiece(state.board, at, seat);
-        const line = findLineThrough(board, at, state.winRule);
+        const special = triggerSpecial(setPiece(state.board, at, seat), at, seat);
+        const board = special.board;
+        const win = lineAfterMove(board, at, seat, state.winRule, special.fired);
 
         let result: GameResult = PLAYING;
-        if (line) result = { status: 'won', winner: seat, line };
+        if (win) result = { status: 'won', winner: win.winner, line: win.line };
         else if (isFull(board)) result = { status: 'draw' };
+        const again = special.extraTurn;
 
         return {
             ok: true,
@@ -82,7 +85,7 @@ export const ticTacToe: GameDefinition<TicTacToeState, TicTacToeMove, TicTacToeC
                 ...state,
                 board,
                 result,
-                turn: result.status === 'playing' ? otherSeat(seat) : seat,
+                turn: result.status === 'playing' && !again ? otherSeat(seat) : seat,
                 history: [...state.history, at],
             },
         };

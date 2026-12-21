@@ -36,7 +36,7 @@ afterEach(() => {
 
 /** Creates a room as Alice and has Bob join it, so a game is in progress. */
 const startGame = () => {
-    const created = manager.create(ALICE, 'tic-tac-toe');
+    const created = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
     if (!created.ok) throw new Error('create failed');
     const joined = manager.join(BOB, created.room.code);
     if (!joined.ok) throw new Error('join failed');
@@ -47,7 +47,7 @@ const seatOf = (room: Room, userId: string) => room.players.find((p) => p.userId
 
 describe('creating and joining', () => {
     it('creates a waiting room with the creator in seat 0', () => {
-        const result = manager.create(ALICE, 'tic-tac-toe');
+        const result = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         expect(result.ok).toBe(true);
         if (!result.ok) return;
         expect(result.room.status).toBe('waiting');
@@ -66,7 +66,7 @@ describe('creating and joining', () => {
     });
 
     it('accepts codes in any case, with spaces or dashes', () => {
-        const created = manager.create(ALICE, 'tic-tac-toe');
+        const created = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         if (!created.ok) return;
         const messy = ` ${created.room.code.slice(0, 3).toLowerCase()}-${created.room.code.slice(3)} `;
         expect(manager.join(BOB, messy).ok).toBe(true);
@@ -97,7 +97,7 @@ describe('creating and joining', () => {
 
     it('keeps a user in one room at a time', () => {
         const first = startGame();
-        const second = manager.create(ALICE, 'tic-tac-toe');
+        const second = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         if (!second.ok) return;
         expect(manager.roomOf('alice')).toBe(second.room);
         expect(first.players.map((p) => p.userId)).toEqual(['bob']);
@@ -121,7 +121,7 @@ describe('moves', () => {
     });
 
     it('refuses moves before the game starts or from outsiders', () => {
-        manager.create(ALICE, 'tic-tac-toe');
+        manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         expect(manager.move('alice', { x: 0, y: 0 })).toEqual({ ok: false, error: 'game_not_started' });
         expect(manager.move('carol', { x: 0, y: 0 })).toEqual({ ok: false, error: 'not_in_room' });
     });
@@ -154,7 +154,7 @@ describe('leaving', () => {
     });
 
     it('deletes the room when the last player leaves', () => {
-        const created = manager.create(ALICE, 'tic-tac-toe');
+        const created = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         if (!created.ok) return;
         manager.leave('alice');
         expect(manager.get(created.room.code)).toBeUndefined();
@@ -247,7 +247,7 @@ describe('disconnects', () => {
     });
 
     it('deletes a waiting room whose only player never comes back', () => {
-        const created = manager.create(ALICE, 'tic-tac-toe');
+        const created = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         if (!created.ok) return;
         manager.connect('alice');
         manager.disconnect('alice');
@@ -258,9 +258,9 @@ describe('disconnects', () => {
 
 describe('idle rooms', () => {
     it('closes rooms with no activity for too long', () => {
-        const idle = manager.create(ALICE, 'tic-tac-toe');
+        const idle = manager.create(ALICE, { mode: 'practice', gameType: 'tic-tac-toe' });
         vi.advanceTimersByTime(IDLE / 2);
-        const busy = manager.create(BOB, 'tic-tac-toe');
+        const busy = manager.create(BOB, { mode: 'practice', gameType: 'tic-tac-toe' });
         vi.advanceTimersByTime(IDLE / 2 + 1);
 
         expect(manager.sweep()).toBe(1);
@@ -272,7 +272,7 @@ describe('idle rooms', () => {
 
     it('closes every room on shutdown', () => {
         startGame();
-        manager.create(CAROL, 'tic-tac-toe');
+        manager.create(CAROL, { mode: 'practice', gameType: 'tic-tac-toe' });
         manager.closeAll('server_shutdown');
         expect(closed).toHaveLength(2);
         expect(manager.size).toBe(0);
@@ -281,7 +281,7 @@ describe('idle rooms', () => {
 
 describe('race games (Quill Thrill)', () => {
     const startRace = () => {
-        const created = manager.create(ALICE, 'quill-thrill');
+        const created = manager.create(ALICE, { mode: 'practice', gameType: 'quill-thrill' });
         if (!created.ok) throw new Error('create failed');
         manager.join(BOB, created.room.code);
         return created.room;

@@ -1,8 +1,8 @@
-import { getGame } from '@tripla/engine';
+import { type Coord, type CoordKey, getGame, sabotageTargets, toKey } from '@tripla/engine';
 import type { PlayerView, RoomView } from '@tripla/protocol';
 import classNames from 'classnames';
 import { motion } from 'framer-motion';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import ExitButton from '../../components/Games/Buttons/ExitButton';
 import Modal from '../../components/Modal';
 import { useRoom } from '../../context/RoomContext';
@@ -11,12 +11,15 @@ import { useNow } from '../../hooks/useNow';
 import { serverNow } from '../../lib/clock';
 import { errorMessage } from '../../lib/errors';
 import { GAME_INFO } from '../../lib/games';
+import { DailyOutcome, ModeBanner, PowerUpBar, SpecialsLegend, TurnTimer } from './GameExtras';
 
 /** The game in progress or just finished: players, status, board, leave and rematch. */
 function GameScreen({ room }: { room: RoomView }) {
-    const { user, connection, move, rematch, leaveRoom } = useRoom();
+    const { user, connection, move, rematch, leaveRoom, activatePowerUp } = useRoom();
     const [error, setError] = useState<string | null>(null);
     const [confirmLeave, setConfirmLeave] = useState(false);
+    /** Aiming a Sabotage: the cells it can hit. */
+    const [aiming, setAiming] = useState(false);
 
     const info = GAME_INFO[room.gameType];
     const game = room.game;
@@ -36,6 +39,22 @@ function GameScreen({ room }: { room: RoomView }) {
         },
         [move],
     );
+
+    const firePowerUp = useCallback(
+        async (target: Coord | null) => {
+            setError(null);
+            setAiming(false);
+            const result = await activatePowerUp(target);
+            if (!result.ok) setError(errorMessage(result.error));
+        },
+        [activatePowerUp],
+    );
+
+    const targeting = useMemo(() => {
+        if (!aiming || !game || !me || game.turn !== me.seat) return null;
+        const cells: ReadonlySet<CoordKey> = new Set(sabotageTargets(game, me.seat).map(toKey));
+        return { cells, pick: (at: Coord) => void firePowerUp(at) };
+    }, [aiming, game, me, firePowerUp]);
 
     if (!game || !me) return null;
     const realTime = getGame(room.gameType).realTime === true;
@@ -74,6 +93,8 @@ function GameScreen({ room }: { room: RoomView }) {
                     <ExitButton onClick={leave} />
                 </motion.div>
 
+                <ModeBanner room={room} me={me} />
+
                 {/* Who's playing, with the player whose turn it is highlighted. */}
                 <div className="flex flex-row flex-wrap justify-center gap-2 sm:gap-8 text-lg sm:text-2xl">
                     {[me, opponent].map((player) =>
@@ -96,6 +117,8 @@ function GameScreen({ room }: { room: RoomView }) {
                 <div className="text-2xl sm:text-3xl font-bold text-center" aria-live="polite">
                     {status}
                 </div>
+
+                <TurnTimer room={room} players={room.players} />
 
                 {connection !== 'connected' && (
                     <div className="text-xl text-accent">Connection lost: reconnecting...</div>
@@ -121,8 +144,22 @@ function GameScreen({ room }: { room: RoomView }) {
                         connected={connection === 'connected' && room.status === 'playing'}
                         serverNow={serverNow}
                         onMove={play}
+                        targeting={targeting}
                     />
                 </motion.div>
+
+                {room.status === 'playing' && (
+                    <PowerUpBar
+                        game={game}
+                        seat={me.seat}
+                        aiming={targeting !== null}
+                        onUse={() => void firePowerUp(null)}
+                        onAim={() => setAiming(true)}
+                        onCancel={() => setAiming(false)}
+                    />
+                )}
+                <SpecialsLegend game={game} />
+                <DailyOutcome room={room} me={me} />
 
                 {error && <div className="text-xl text-red-300">{error}</div>}
 

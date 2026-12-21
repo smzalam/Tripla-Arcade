@@ -3,11 +3,13 @@ import type { AddressInfo } from 'node:net';
 import type {
     ApiResult,
     ClientToServerEvents,
+    DailyResponse,
+    LeaderboardResponse,
     RoomView,
     ServerToClientEvents,
     UserInfo,
 } from '@tripla/protocol';
-import type { TicTacToeState } from '@tripla/engine';
+import { type TicTacToeState, dateInTimeZone, getDailyPuzzle, getGame } from '@tripla/engine';
 import { io as connect, type Socket } from 'socket.io-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type App, createApp } from './app';
@@ -149,7 +151,7 @@ const startGame = async () => {
     const alice = await connectClient();
     const bob = await connectClient();
 
-    const created = await alice.socket.emitWithAck('room:create', { gameType: 'tic-tac-toe' });
+    const created = await alice.socket.emitWithAck('room:create', { mode: 'practice', gameType: 'tic-tac-toe' });
     if (!created.ok) throw new Error(`create failed: ${created.error}`);
 
     const aliceSeesStart = nextUpdate(alice.socket, (r) => r.status === 'playing');
@@ -399,7 +401,7 @@ describe('refusals', () => {
             gameType: 'tic-tac-toe',
         });
         // The server is still fine and answering.
-        const reply = await socket.emitWithAck('room:create', { gameType: 'tic-tac-toe' });
+        const reply = await socket.emitWithAck('room:create', { mode: 'practice', gameType: 'tic-tac-toe' });
         expect(reply.ok).toBe(true);
     });
 });
@@ -486,5 +488,103 @@ describe('leaving and disconnecting', () => {
         const closed = new Promise((resolve) => alice.socket.once('room:closed', resolve));
         app.rooms.closeAll('server_shutdown');
         expect(await closed).toMatchObject({ reason: 'server_shutdown' });
+    });
+});
+
+describe('the daily puzzle', () => {
+    const get = async <T>(path: string, cookie: string) => {
+        const response = await fetch(`${url}${path}`, { headers: { cookie, origin: ALLOWED_ORIGIN } });
+        return { status: response.status, body: (await response.json()) as ApiResult<T> };
+    };
+
+    /** Plays the room's game with legal moves until it ends (turn-based games only). */
+    const playOut = async (room: RoomView, players: { socket: ClientSocket; user: UserInfo }[]) => {
+        let current = room;
+        while (current.game && current.game.result.status === 'playing') {
+            const game = current.game;
+            const seat = game.turn;
+            const player = players.find((p) => seatOf(current, p.user.userId) === seat);
+            if (!player) throw new Error('no player for seat');
+            const [move] = getGame(current.gameType).getValidMoves(game, seat);
+            const before = JSON.stringify(game);
+            const update = nextUpdate(player.socket, (r) => JSON.stringify(r.game) !== before);
+            const reply = await player.socket.emitWithAck('game:move', { move });
+            expect(reply).toEqual({ ok: true, data: null });
+            current = await update;
+        }
+        return current;
+    };
+
+    it('GET /daily gives today’s puzzle, your progress, stats and history', async () => {
+        const { cookie } = await newSession();
+        const reply = await get<DailyResponse>('/daily?tz=Asia/Tokyo', cookie);
+        expect(reply.status).toBe(200);
+        if (!reply.body.ok) throw new Error('not ok');
+        const today = dateInTimeZone(Date.now(), 'Asia/Tokyo');
+        expect(reply.body.data.puzzle).toEqual(getDailyPuzzle(today));
+        expect(reply.body.data.progress).toMatchObject({ date: today, attemptsUsed: 0, wonAtAttempt: null });
+        expect(reply.body.data.dayOver).toBe(false);
+        expect(reply.body.data.stats.daysPlayed).toBe(0);
+        expect(reply.body.data.history.length).toBeGreaterThan(0);
+    });
+
+    it('GET /daily needs a session', async () => {
+        const response = await fetch(`${url}/daily`);
+        expect(response.status).toBe(401);
+    });
+
+    it('a daily room plays today’s game, counts, and updates progress and the leaderboard', async () => {
+        const alice = await connectClient();
+        const bob = await connectClient();
+        const created = await alice.socket.emitWithAck('room:create', { mode: 'daily' });
+        if (!created.ok) throw new Error(created.error);
+        const today = dateInTimeZone(Date.now(), 'UTC');
+        expect(created.data.gameType).toBe(getDailyPuzzle(today).game.gameType);
+
+        const started = nextUpdate(alice.socket, (r) => r.status === 'playing');
+        await bob.socket.emitWithAck('room:join', { code: created.data.code });
+        const room = await started;
+        expect(room.daily).toMatchObject({ date: today, counts: true, reason: null });
+        expect(room.players.map((p) => p.attempt)).toEqual([1, 1]);
+
+        if (getGame(room.gameType).realTime) return; // the typing race can't be played out quickly here
+        const finished = await playOut(room, [alice, bob]);
+        expect(finished.status).toBe('finished');
+
+        const progress = await get<DailyResponse>('/daily', alice.cookie);
+        if (!progress.body.ok) throw new Error('not ok');
+        expect(progress.body.data.progress.attemptsUsed).toBe(1);
+
+        const result = finished.game?.result;
+        if (result?.status === 'won') {
+            const winner = finished.players.find((p) => p.seat === result.winner);
+            const board = await get<LeaderboardResponse>('/leaderboard', alice.cookie);
+            if (!board.body.ok) throw new Error('not ok');
+            expect(board.body.data.entries.map((e) => e.userId)).toEqual([winner?.userId]);
+        }
+    });
+
+    it('checks settings and power-up payloads', async () => {
+        const { socket } = await connectClient();
+        const send = (event: string, payload: unknown) =>
+            (socket as unknown as { emitWithAck(e: string, p: unknown): Promise<unknown> }).emitWithAck(event, payload);
+        expect(await send('room:create', { mode: 'practice', gameType: 'tic-tac-toe', settings: { turnSeconds: 7, mapId: null } })).toEqual({
+            ok: false,
+            error: 'bad_request',
+        });
+        expect(await send('room:settings', { settings: { turnSeconds: 15 } })).toEqual({ ok: false, error: 'bad_request' });
+        expect(await send('game:powerup', { target: { x: 'a', y: 1 } })).toEqual({ ok: false, error: 'bad_request' });
+        expect(await send('game:powerup', { target: null })).toEqual({ ok: false, error: 'not_in_room' });
+    });
+
+    it('lets players change their display name (but not in the middle of a game)', async () => {
+        const { cookie } = await newSession();
+        const changed = await post('/me/nickname', { nickname: 'Captain Quack' }, { cookie });
+        expect(changed.body).toMatchObject({ ok: true, data: { nickname: 'Captain Quack' } });
+        expect((await post('/me/nickname', { nickname: '<script>' }, { cookie })).status).toBe(400);
+
+        const { alice } = await startGame();
+        const inRoom = await post('/me/nickname', { nickname: 'New Name' }, { cookie: alice.cookie });
+        expect(inRoom.body).toEqual({ ok: false, error: 'in_room' });
     });
 });

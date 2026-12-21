@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import IMAGES from '../../assets/images/images';
 import { useRoom } from '../../context/RoomContext';
+import RoomSettingsPanel from './RoomSettingsPanel';
 
 /** Shown after creating a room, until an opponent joins with the code. */
 const WaitingScreen = ({ room }: { room: RoomView }) => {
@@ -36,7 +37,7 @@ const WaitingScreen = ({ room }: { room: RoomView }) => {
                 initial={{ opacity: 0, x: '-100%' }}
                 animate={{ opacity: 1, x: '0%' }}
                 transition={{ delay: 0.5, duration: 0.5, type: 'spring', bounce: 0.45, stiffness: 50 }}
-                className="bg-accent text-primary w-max px-10 py-8 rounded-lg place-self-center flex flex-row gap-10 justify-center items-center"
+                className="bg-accent text-primary max-w-full px-6 sm:px-10 py-6 sm:py-8 rounded-lg place-self-center flex flex-row flex-wrap gap-4 sm:gap-10 justify-center items-center"
             >
                 <div className="text-4xl rounded-lg">Room Code:</div>
                 <div className="text-5xl font-bold tracking-widest" aria-live="polite">
@@ -49,20 +50,21 @@ const WaitingScreen = ({ room }: { room: RoomView }) => {
                     {copied ? 'Copied!' : 'Copy'}
                 </button>
             </motion.div>
+            <RoomSettingsPanel room={room} />
             <motion.div
                 initial={{ opacity: 0, y: '100%' }}
                 animate={{ opacity: 1, y: '0%' }}
                 transition={{ delay: 0.5, duration: 0.5 }}
                 className="text-background text-center"
             >
-                <p className="text-7xl">Waiting for an opponent to join...</p>
+                <p className="text-4xl sm:text-6xl">Waiting for an opponent to join...</p>
                 <p className="text-2xl mt-4">Send them the room code. They choose Join! and enter it.</p>
             </motion.div>
             <motion.button
                 initial={{ opacity: 0, y: '100%' }}
                 animate={{ opacity: 1, y: '0%' }}
                 transition={{ delay: 0.5, duration: 0.5 }}
-                className="hover:bg-primary active:bg-black w-1/4 rounded-lg flex flex-row justify-center place-items-center gap-4 text-primary hover:text-text font-bold text-3xl"
+                className="hover:bg-primary active:bg-black px-8 py-2 rounded-lg flex flex-row justify-center place-items-center gap-4 text-primary hover:text-text font-bold text-3xl"
                 onClick={() => void leaveRoom()}
             >
                 <img src={IMAGES.backIcon} alt="" className="max-w-iconSize grid justify-self-center place-self-center" />

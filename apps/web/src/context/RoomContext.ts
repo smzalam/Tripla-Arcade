@@ -1,5 +1,5 @@
-import type { GameType } from '@tripla/engine';
-import type { RoomView, UserInfo } from '@tripla/protocol';
+import type { Coord } from '@tripla/engine';
+import type { CreateRoomRequest, RoomSettings, RoomView, UserInfo } from '@tripla/protocol';
 import { createContext, useContext } from 'react';
 import type { ClientResult } from '../lib/errors';
 
@@ -16,11 +16,18 @@ export interface RoomContextValue {
     readonly notice: string | null;
     dismissNotice(): void;
 
-    createRoom(gameType: GameType): Promise<ClientResult<RoomView>>;
+    /** Today's puzzle ({ mode: 'daily' }) or any game for practice. */
+    createRoom(request: CreateRoomRequest): Promise<ClientResult<RoomView>>;
+    /** The host changes the room's settings before the game starts. */
+    updateSettings(settings: RoomSettings): Promise<ClientResult<RoomView>>;
     joinRoom(code: string): Promise<ClientResult<RoomView>>;
     leaveRoom(): Promise<ClientResult>;
     move(move: unknown): Promise<ClientResult>;
     rematch(): Promise<ClientResult>;
+    /** Uses today's power-up (Sabotage needs a target cell). */
+    activatePowerUp(target: Coord | null): Promise<ClientResult>;
+    /** Changes your display name. */
+    setNickname(nickname: string): Promise<ClientResult<UserInfo>>;
 
     /** Turns this guest into an account (keeping everything they've done). */
     signUp(username: string, password: string): Promise<ClientResult<UserInfo>>;

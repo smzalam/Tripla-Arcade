@@ -19,12 +19,13 @@ function NavMenu({ isActive, setIsActive }: NavMenuProps) {
             className={classNames(
                 'font-body flex flex-initial transition justify-center p-4',
                 { 'flex-row': isActive === '/' },
-                { 'flex-col': isActive !== '/' },
+                { 'md:flex-col max-md:justify-around max-md:p-1': isActive !== '/' },
             )}
         >
             {NavItems.map((item, idx) => (
                 <motion.div
                     key={item.name}
+                    className="max-md:flex-1"
                     initial={{ y: '-55vh' }}
                     animate={{ y: 0 }}
                     transition={{ delay: (idx + 1) * 0.3, duration: 0.5, type: 'spring', stiffness: 70 }}
