@@ -1,0 +1,193 @@
+# Tripla Arcade — Roadmap: refactor → deployment
+
+Target architecture: a TypeScript monorepo with a shared rules engine.
+
+```
+packages/engine   pure TS game rules, shared by server and web, fully unit-tested
+apps/server       Node + Socket.IO, live rooms in memory, DB only for users/results/daily config
+apps/web          the existing Vite + React UI, converted to TS
+```
+
+Milestones are marked 🏁. Do not start a phase until the previous milestone is reached.
+
+---
+
+## Phase 0 — Decisions (answer these first; they shape later phases)
+
+- [x] **Leaderboard metric:** from the start of the player's first game of their day to the end of their first winning game (losses before it count). Only daily-rules games count.
+- [x] **Day boundary:** the player's **local** midnight, like Wordle. Details:
+  - Puzzle number = days since launch, worked out from the player's IANA timezone (sent by the browser)
+  - A room's puzzle date is fixed by the host when it is created; the joiner must be on the same puzzle date to play daily rules (otherwise only standard rules)
+  - A game that starts before midnight counts for the day it started
+  - A player's puzzle date can never go backward (changing the timezone can't replay a day)
+  - A day's leaderboard is live, and final once that date has ended in every timezone
+- [x] **Game picker:** only today's game, plus a history of previous days (date, game, map, the player's result)
+- [x] **Turn timer expiry:** the server makes a random valid move for that player (from the engine's `getValidMoves`)
+- [x] **Guests:** play without signing up; they get a random nickname (e.g. "Brave Falcon") and **do** appear on the leaderboard under it. Guest identity is saved per browser (not per tab); can be upgraded to a full account, keeping the history
+- [x] **Database:** Postgres
+- [x] **4th game:** **Quack Quad**, an original sliding/claiming board game. Rules in [docs/games.md](docs/games.md)
+- [x] **Typing-race game:** named **Quill Thrill**; the daily twists apply as listed in [docs/games.md](docs/games.md)
+- [x] **History:** view-only (date, game, map, the player's result)
+- [x] **Timer, players who aren't moving:** forfeit after 3 timeouts in a row
+- [ ] Update the README's game list (Tic Tac Toe + Ultimate, Connect 4, Quill Thrill, Quack Quad)
+
+## Phase 1 — Monorepo setup
+
+- [x] Install pnpm, then add `pnpm-workspace.yaml` and a root `package.json`
+- [x] `git mv client apps/web` (keeps history)
+- [x] Create `packages/engine` and an empty `apps/server` (leave the old `server/` running until 🏁 parity)
+- [x] Shared `tsconfig.base.json`; add TypeScript to each package
+- [x] Root ESLint + Prettier config; root scripts: `dev`, `build`, `lint`, `typecheck`, `test`
+- [x] Vitest in `packages/engine` and `apps/server`
+- [x] `.env.example` for `apps/server` and `apps/web`
+- [x] `.nvmrc` pinning the Node version
+- [x] Update `.gitignore` (the current `.server/` and `.client/` entries are wrong; fix the paths)
+
+## Phase 2 — Rules engine (`packages/engine`)
+
+No I/O, no sockets, no database: only pure functions and types.
+
+- [ ] Types: `Coord`, `Cell` (`void | empty | wall | special`), `Board`, `Wall` (blocked edge between two cells), `PlayerId`, `Seat`
+- [ ] `GameState` type: board, seats, turn, status (`waiting | playing | won | draw`), winner, move history
+- [ ] Interface every game implements: `createState(config)`, `getValidMoves(state, player)`, `applyMove(state, move, player)`, `getResult(state)`
+- [ ] Board helpers: build from a map definition, neighbours, `isBlocked(a, b, walls)`
+- [ ] General line checker: `checkLine(board, from, direction, length, walls)`
+- [ ] Win-rule config: `{ lineLength, directions, ... }`, with a "standard" preset per game
+- [ ] **Tic Tac Toe** on the engine (standard 3×3 as a map)
+- [ ] Tests: wins in every direction, draws, invalid moves (occupied, out of bounds, wrong turn, game over)
+- [ ] Tests: walls block lines; void cells on non-square maps
+
+## Phase 3 — New server (`apps/server`)
+
+- [ ] Express app with `GET /health`
+- [ ] Socket.IO with **typed events**: define `ClientToServerEvents` and `ServerToClientEvents` in a shared file (in `packages/engine` or a new `packages/protocol`)
+- [ ] CORS from `ALLOWED_ORIGINS`; check env vars at startup with a clear error if any is missing
+- [ ] Session middleware: guest `userId` + `sessionId`, with reconnects to the same identity
+- [ ] `RoomManager` in memory (`Map<roomCode, Room>`): create, join, leave, look up
+- [ ] Short readable room codes (e.g. 6 characters, no ambiguous letters)
+- [ ] Joining: reject when full (send an explicit `roomFull` error); assign seats; start automatically when 2 players are in
+- [ ] Moves: check with the engine, then broadcast the new state; reply with an error event for invalid moves
+- [ ] Reset: both players must agree (rematch request/accept)
+- [ ] **Disconnect handling:** grace period to reconnect (e.g. 30s); otherwise the opponent wins or the room closes
+- [ ] Clean up idle/abandoned rooms with a periodic sweep
+- [ ] Socket.IO admin UI only in development, with auth
+- [ ] Structured logging (pino) in place of `console.log`
+- [ ] Integration test: two socket clients go through create → join → play to a win → disconnect
+
+## Phase 4 — Move the web client to the new server
+
+- [ ] Convert to TS step by step (rename to `.tsx`, fix types file by file)
+- [ ] Read the socket URL from `VITE_SERVER_URL`; remove hard-coded `localhost:3001`
+- [ ] A `useSocketEvent` hook so each listener is registered once and removed correctly
+- [ ] Hold game state in one place (a context or reducer fed by server events)
+- [ ] Show the player's seat/symbol, "Your turn" / "Opponent's turn", the opponent's name
+- [ ] Waiting screen: copy-room-code button; show room full / room not found errors
+- [ ] Leave mid-game (with confirmation); rematch flow
+- [ ] Render boards of any size from engine state (void, wall, and special cells)
+- [ ] Highlight valid moves with `getValidMoves` from the engine
+- [ ] Delete dead code: `test.jsx`, `Connect4Game.jsx`, `MiniKahootGame.jsx`, `Header.jsx`, `Footer.jsx`, `helper_functions.js`, old auth forms
+- [ ] Remove unused dependencies: `mongoose`, `dotenv`, `react-scripts`, `stream-chat*`, `react-error-overlay`, `universal-cookie`; remove the `preinstall` script and `resolutions`
+- [ ] Fix small things: `<text>` → `<span>`, logs in render, the "uide" typo in `NavItems.js`, page title + favicon
+- [ ] `pnpm lint` and `pnpm typecheck` pass
+
+🏁 **Milestone: parity.** Two-tab Tic Tac Toe works end to end on the new stack. Then delete the old `server/` folder.
+
+## Phase 5 — Database & accounts
+
+- [ ] Set up the DB (Postgres + Prisma/Drizzle, or Mongo + Mongoose) and a local dev DB (Docker or a free hosted dev instance)
+- [ ] Schema: `User`, `GameResult`, `DailyConfig`, `DailyPowerUp`, `DailyProgress` (first-win tracking)
+- [ ] Migrations, plus a seed script for local data
+- [ ] Auth routes: `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
+- [ ] Passwords hashed with bcrypt or argon2; session in an httpOnly cookie (or JWT); **never store password data in the client**
+- [ ] Socket auth: the handshake reads the session, so logged-in players get their real user id
+- [ ] Guest → account: optionally keep the guest's progress for the day when they sign up
+- [ ] Rate-limit auth routes; check input with zod
+- [ ] Web: login/signup modal (`type="password"`, error messages), user menu, logout
+
+## Phase 6 — Remaining games
+
+- [ ] **Connect 4** in the engine: gravity drop; walls/void cells act as floors; standard 4-in-a-row rule plus tests
+- [ ] Connect 4 UI (column hover, drop animation)
+- [ ] **Ultimate Tic Tac Toe** in the engine: the cell played sets the next sub-board; sub-board wins add up to the overall win; tests
+- [ ] Ultimate TTT UI (nested boards, highlight the active sub-board)
+- [ ] **Quack Quad** in the engine: slide-until-blocked movement, claiming, flipping, 2×2 quad win, turn cap; tests
+- [ ] Quack Quad UI (choose a duck → direction arrows, slide animation, claimed-cell colours)
+- [ ] **Quill Thrill** (real-time, not turn-based): shared passage, countdown, progress events, server checks on plausibility, WPM/accuracy, finish detection; passage list
+- [ ] Quill Thrill UI (text with live highlighting, typos block progress, both players' progress on a track)
+- [ ] Quill Thrill twists: passage types (maps), obstacle words (walls), special words, power-ups, daily win rules
+- [ ] Game registry: server and web pick the implementation by `gameType`; one carousel card per real game
+
+## Phase 7 — The daily system
+
+- [ ] Map definitions per game (JSON or TS): shapes, walls, special-cell slots; at least ~7 per game to start
+- [ ] Win-rule variants per game (e.g. line of 4 on a larger TTT map, "corners", "must pass through a special cell")
+- [ ] Special cells: `{ id, name, historicalEvent, description, effect }` with effect handlers in the engine (extra turn, skip turn, flip a neighbour, ...)
+- [ ] Power-up cards: `{ id, name, description, target: 'map' | 'pieces', apply() }` in the engine (add/remove a wall, swap pieces, remove a piece, block a cell for one turn, ...)
+- [ ] Engine tests for every special cell and power-up
+- [ ] `getDailyConfig(date)`: a deterministic seeded generator (same date → same game/map/rules/cells/power-ups), cached in `DailyConfig`. **No cron job needed.**
+- [ ] `GET /daily` endpoint
+- [ ] Deal one power-up per user per day; track `used`; server event `usePowerUp` checked against the engine and DB
+- [ ] Web: today's game on the home page / game picker; Details modal shows the real map, rules, special cells with their history text
+- [ ] Web: power-up card in the game UI, targeting mode, "used" state
+- [ ] Toggle between daily and standard rules (per room, see Phase 8)
+
+## Phase 8 — Room settings & timer
+
+- [ ] Settings live in the **room config**, not in browser state: timer on/off and seconds, walls on/off, power-ups on/off, daily or standard rules
+- [ ] The host sets them on the waiting screen; the guest sees them; the server locks them when the game starts
+- [ ] Server turn timer: deadline in the state; on expiry make a random valid move for that player; forfeit after 3 timeouts in a row; cancel on move or disconnect (Quill Thrill: an overall race time limit instead)
+- [ ] Web: countdown from the server's deadline (the client decides nothing)
+- [ ] Settings modal keeps only client preferences (light/dark theme, saved in `localStorage`; fix the inverted dark-mode naming)
+
+## Phase 9 — Results, leaderboard, profile, guide
+
+- [ ] Save a `GameResult` at every game end (players, outcome, start/end times, daily or standard, settings)
+- [ ] Track first-win time per user per day using the Phase 0 definition; only daily-rules games count
+- [ ] `GET /leaderboard?date=`: ranked, paginated, includes the caller's own rank
+- [ ] Leaderboard page (today + past days)
+- [ ] Profile page: stats, history, today's power-up, change display name
+- [ ] Guide page: each game's rules; how maps, walls, special cells, power-ups, and the leaderboard work
+
+## Phase 10 — Polish
+
+- [ ] Responsive layout (the current UI uses fixed sizes like `w-[500px]`); test on phone widths
+- [ ] Loading, empty, and error states everywhere; reconnecting banner when the socket drops
+- [ ] Accessibility: keyboard-playable boards, focus handling in modals, colour contrast, `prefers-reduced-motion`
+- [ ] Sound effects (optional, with mute)
+- [ ] Rewrite the README: what the game is, local setup, env vars, scripts, architecture, rules for the leaderboard
+
+## Phase 11 — Testing & CI
+
+- [ ] Engine coverage: every game, map loader, win rule, special cell, power-up
+- [ ] Server integration tests: rooms, reconnect, timer, power-up use, result saving
+- [ ] End-to-end test with Playwright using two browser contexts: create → join → play → win
+- [ ] GitHub Actions on every PR: install, lint, typecheck, test, build
+- [ ] Branch protection on `main` (CI must pass)
+
+## Phase 12 — Deployment
+
+Hosting note: the server keeps long-lived WebSocket connections and in-memory rooms, so it needs a **long-running process** (Render, Fly.io, Railway, or a VPS), **not** serverless functions. The web app is static and can go on any static host.
+
+- [ ] Pick hosts: web (Vercel / Netlify / Cloudflare Pages), server (Render / Fly.io / Railway), DB (Neon / Supabase for Postgres, or Atlas for Mongo)
+- [ ] Dockerfile for `apps/server` (multi-stage, builds the engine too), or the host's Node build config
+- [ ] Production env vars set on each host: DB URL, session secret, `ALLOWED_ORIGINS`, `VITE_SERVER_URL`
+- [ ] Run DB migrations as part of the deploy
+- [ ] **Run one server instance** (rooms are in memory). If you ever scale out: Redis adapter + sticky sessions
+- [ ] Graceful shutdown: on SIGTERM, tell players, finish saving results, then exit
+- [ ] Custom domain + HTTPS for both (WebSockets then run over `wss://` automatically)
+- [ ] Cookies: `Secure`, `SameSite` set correctly for the web ↔ server domains (easiest: put both under one domain, e.g. `app.` and `api.`)
+- [ ] Health check pointed at `/health`
+- [ ] Error tracking (e.g. Sentry) on both web and server
+- [ ] Uptime monitor
+- [ ] Automatic DB backups enabled; restore tested once
+- [ ] Deploy automatically from `main` once CI passes; preview deploys for PRs on the web host
+- [ ] Production smoke test: two devices on different networks play a full daily game; leaderboard updates
+
+🏁 **Milestone: launch.**
+
+## Phase 13 — After launch
+
+- [ ] Watch errors and logs for the first week
+- [ ] Add maps, special cells, and power-ups over time (only content changes, thanks to the engine)
+- [ ] Anti-cheat for the leaderboard (e.g. flag a first win that seems impossibly fast, one account farming wins against a second account)
+- [ ] Ideas: spectators, in-game chat, friends/challenges, matchmaking for players with no friend online

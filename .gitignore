@@ -23,9 +23,12 @@ dist-ssr
 *.sln
 *.sw?
 .env
-.server/.env
-.server/node_modules
-.client/node_modules
+.env.*
+!.env.example
+
+# Build / test output
+coverage
+*.tsbuildinfo
 
 # Custom
 random
