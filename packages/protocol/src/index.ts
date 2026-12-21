@@ -13,20 +13,61 @@ import type { AnyGameState, GameType, MoveError, Seat } from '@tripla/engine';
 /*                                  Identity                                  */
 /* -------------------------------------------------------------------------- */
 
-/** Who you are. Store sessionId and send it back on the next connect. */
-export interface SessionInfo {
-    /** Secret: proves who you are when reconnecting. Keep it in localStorage, never show it. */
-    readonly sessionId: string;
-    /** Public id, safe to show to others. */
+/**
+ * Who you are. The secret that proves it is an httpOnly session cookie the
+ * browser sends by itself (to HTTP requests and the socket handshake); page
+ * scripts never see it.
+ */
+export interface UserInfo {
+    /** Public id, safe to show to others. Stays the same when a guest signs up. */
     readonly userId: string;
-    /** Display name; guests get a random one like "Brave Falcon". */
+    /** Display name; guests get a random one like "Brave Falcon", accounts use their username. */
     readonly nickname: string;
+    /** The account's username, or null for a guest. */
+    readonly username: string | null;
 }
 
-/** What the client sends in the Socket.IO handshake: `io(url, { auth: { sessionId } })`. */
-export interface HandshakeAuth {
-    readonly sessionId?: string;
+/* -------------------------------------------------------------------------- */
+/*                               HTTP: /auth/...                              */
+/* -------------------------------------------------------------------------- */
+
+// Every auth route is a POST with a JSON body (or none), sent with credentials
+// (`fetch(url, { credentials: 'include' })`), and answers with ApiResult<UserInfo>
+// (logout: ApiResult<null>).
+//
+//   POST /auth/session  {}                      your user; starts a guest session if you have none
+//   POST /auth/signup   { username, password }  turns your guest into an account (same userId)
+//   POST /auth/login    { username, password }  switches this browser to an existing account
+//   POST /auth/logout   {}                      ends the session (then call /auth/session for a new guest)
+//
+// After signup/login/logout, reconnect the socket so it picks up the new identity.
+
+export const USERNAME_PATTERN = /^[A-Za-z0-9_]{3,20}$/;
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 128;
+
+export interface Credentials {
+    readonly username: string;
+    readonly password: string;
 }
+
+export type AuthErrorCode =
+    | 'bad_request' // body had the wrong shape, or the username/password breaks the rules above
+    | 'not_signed_in' // no valid session cookie
+    | 'username_taken'
+    | 'invalid_credentials' // unknown username or wrong password (deliberately not saying which)
+    | 'already_registered' // signing up while already signed in to an account
+    | 'in_room' // leave your room first: the game is tied to who you are now
+    | 'forbidden_origin' // the request came from a site that isn't allowed
+    | 'rate_limited'
+    | 'server_error';
+
+export type ApiResult<T> =
+    | { readonly ok: true; readonly data: T }
+    | { readonly ok: false; readonly error: AuthErrorCode };
+
+/** connect_error message when the handshake has no valid session cookie: call /auth/session, then connect. */
+export const NOT_SIGNED_IN = 'not_signed_in';
 
 /* -------------------------------------------------------------------------- */
 /*                                    Rooms                                   */
@@ -114,7 +155,7 @@ export interface ServerToClientEvents {
      * Sent once on every (re)connect: who you are, and the room you're in right now (or null).
      * This is the source of truth after a reconnect: if your room is gone, `room` is null.
      */
-    welcome: (info: { session: SessionInfo; room: RoomView | null }) => void;
+    welcome: (info: { user: UserInfo; room: RoomView | null }) => void;
     /** The room you're in changed (someone joined, moved, left, reconnected, ...). */
     'room:update': (room: RoomView) => void;
     /** You left your room from another tab. */

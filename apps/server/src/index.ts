@@ -1,6 +1,7 @@
-// Entry point: reads the environment, starts the server, and shuts it down cleanly.
+// Entry point: reads the environment, opens the database, starts the server, and shuts it down cleanly.
 import { createApp } from './app';
 import { ConfigError, loadConfig } from './config';
+import { openDatabase } from './db/client';
 import { createLogger } from './logger';
 
 let config;
@@ -15,7 +16,12 @@ try {
 }
 
 const logger = createLogger(config);
-const app = createApp({ config, logger });
+
+const database = openDatabase(config.databaseUrl);
+await database.migrate();
+logger.info({ database: database.kind }, 'database ready');
+
+const app = createApp({ config, logger, db: database.db });
 
 app.httpServer.listen(config.port, () => {
     logger.info(
@@ -27,6 +33,7 @@ app.httpServer.listen(config.port, () => {
 const shutdown = async (signal: string) => {
     logger.info({ signal }, 'shutting down');
     await app.close();
+    await database.close();
     process.exit(0);
 };
 process.once('SIGINT', () => void shutdown('SIGINT'));

@@ -3,7 +3,9 @@ import cors from 'cors';
 import express from 'express';
 import { Server } from 'socket.io';
 import type { Config } from './config';
-import { InMemorySessionStore, type SessionStore } from './identity/sessions';
+import type { Db } from './db/client';
+import { createAuthRouter } from './http/auth';
+import { IdentityStore } from './identity/IdentityStore';
 import type { Logger } from './logger';
 import { RoomManager } from './rooms/RoomManager';
 import { toRoomView } from './rooms/view';
@@ -13,20 +15,29 @@ export interface App {
     readonly httpServer: HttpServer;
     readonly io: GameServer;
     readonly rooms: RoomManager;
-    readonly sessions: SessionStore;
-    /** Stops accepting connections, closes every room and frees resources. */
+    readonly identity: IdentityStore;
+    /** Stops accepting connections, closes every room and frees resources (not the database). */
     close(): Promise<void>;
 }
 
+interface AppDeps {
+    config: Config;
+    logger: Logger;
+    /** An open, migrated database. The caller owns it and closes it after the app. */
+    db: Db;
+}
+
 /** Builds the whole server without starting it, so tests can run it on a random port. */
-export const createApp = ({ config, logger }: { config: Config; logger: Logger }): App => {
+export const createApp = ({ config, logger, db }: AppDeps): App => {
+    // credentials: the browser may send the session cookie with requests from our own web app.
     const corsOptions = { origin: [...config.allowedOrigins], credentials: true };
 
     /* ------------------------------- HTTP ------------------------------- */
     const app = express();
     app.disable('x-powered-by');
+    // Behind a proxy (e.g. Render), take the player's IP from X-Forwarded-For for rate limiting.
+    app.set('trust proxy', config.trustProxy || false);
     app.use(cors(corsOptions));
-    app.use(express.json());
 
     const httpServer = createServer(app);
 
@@ -43,14 +54,16 @@ export const createApp = ({ config, logger }: { config: Config; logger: Logger }
             logger.info({ room: code, reason }, 'room closed');
         },
     });
-    const sessions = new InMemorySessionStore();
-    attachSocketHandlers(io, { rooms, sessions, logger });
+    const identity = new IdentityStore(db);
+    attachSocketHandlers(io, { rooms, identity, logger });
 
     /* ------------------------------ Routes ------------------------------ */
     // For the host's health check and uptime monitors.
     app.get('/health', (_req, res) => {
         res.json({ status: 'ok', uptimeSeconds: Math.round(process.uptime()), rooms: rooms.size });
     });
+
+    app.use('/auth', createAuthRouter({ config, identity, rooms, logger }));
 
     // Development only: see every live room in the browser.
     if (config.nodeEnv !== 'production') {
@@ -67,7 +80,7 @@ export const createApp = ({ config, logger }: { config: Config; logger: Logger }
         httpServer,
         io,
         rooms,
-        sessions,
+        identity,
         close: async () => {
             clearInterval(sweeper);
             rooms.closeAll('server_shutdown');

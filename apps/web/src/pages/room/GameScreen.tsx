@@ -15,14 +15,14 @@ const NO_CELLS: ReadonlySet<CoordKey> = new Set();
 
 /** The game in progress or just finished: players, status, board, leave and rematch. */
 function GameScreen({ room }: { room: RoomView }) {
-    const { session, connection, move, rematch, leaveRoom } = useRoom();
+    const { user, connection, move, rematch, leaveRoom } = useRoom();
     const [error, setError] = useState<string | null>(null);
     const [confirmLeave, setConfirmLeave] = useState(false);
 
     const info = GAME_INFO[room.gameType];
     const game = room.game;
-    const me = room.players.find((p) => p.userId === session?.userId);
-    const opponent = room.players.find((p) => p.userId !== session?.userId);
+    const me = room.players.find((p) => p.userId === user?.userId);
+    const opponent = room.players.find((p) => p.userId !== user?.userId);
 
     // The engine says which cells I can play; everything else is not clickable.
     const playableCells = useMemo(() => {

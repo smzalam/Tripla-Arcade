@@ -32,3 +32,5 @@ coverage
 
 # Custom
 random
+# Local PGlite database (apps/server/.data)
+.data

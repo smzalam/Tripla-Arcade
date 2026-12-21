@@ -1,39 +1,60 @@
-// Integration tests: the real server on a random port, with real Socket.IO clients.
+// Integration tests: the real server on a random port, with real Socket.IO clients and HTTP requests.
 import type { AddressInfo } from 'node:net';
 import type {
+    ApiResult,
     ClientToServerEvents,
     RoomView,
     ServerToClientEvents,
-    SessionInfo,
+    UserInfo,
 } from '@tripla/protocol';
 import { io as connect, type Socket } from 'socket.io-client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { type App, createApp } from './app';
 import type { Config } from './config';
+import type { Database } from './db/client';
 import { createLogger } from './logger';
+import { openTestDatabase, resetDatabase } from './testing/database';
 
 type ClientSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 
 const GRACE_MS = 300;
 const ALLOWED_ORIGIN = 'http://allowed.test';
 
+let database: Database;
 let app: App;
 let url: string;
 const sockets: ClientSocket[] = [];
 
-beforeEach(async () => {
+const startApp = async (overrides: Partial<Config> = {}) => {
     const config: Config = {
         nodeEnv: 'test',
         port: 0,
         allowedOrigins: [ALLOWED_ORIGIN],
+        databaseUrl: 'pglite:memory',
+        trustProxy: 0,
         logLevel: 'silent',
         reconnectGraceMs: GRACE_MS,
         idleRoomMs: 60_000,
         sweepIntervalMs: 60_000,
+        authRateLimit: { windowMs: 60_000, limit: 1_000 },
+        sessionRateLimit: { windowMs: 60_000, limit: 1_000 },
+        ...overrides,
     };
-    app = createApp({ config, logger: createLogger(config) });
+    app = createApp({ config, logger: createLogger(config), db: database.db });
     await new Promise<void>((resolve) => app.httpServer.listen(0, resolve));
     url = `http://localhost:${(app.httpServer.address() as AddressInfo).port}`;
+};
+
+beforeAll(async () => {
+    database = await openTestDatabase();
+});
+afterAll(async () => {
+    await database.close();
+});
+
+beforeEach(async () => {
+    await resetDatabase(database);
+    await startApp();
 });
 
 afterEach(async () => {
@@ -42,6 +63,63 @@ afterEach(async () => {
 });
 
 /* --------------------------------- Helpers -------------------------------- */
+
+interface PostOptions {
+    cookie?: string;
+    origin?: string;
+}
+
+/**
+ * POSTs to an /auth route like the web app does. `cookie` is what the browser would send;
+ * the reply's `cookie` is the session cookie the server set (if it set one).
+ */
+const post = async <T = UserInfo>(path: string, body: unknown = {}, options: PostOptions = {}) => {
+    const response = await fetch(`${url}${path}`, {
+        method: 'POST',
+        headers: {
+            'content-type': 'application/json',
+            origin: options.origin ?? ALLOWED_ORIGIN,
+            ...(options.cookie ? { cookie: options.cookie } : {}),
+        },
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+    });
+    const setCookie = response.headers.getSetCookie()[0];
+    return {
+        status: response.status,
+        body: (await response.json()) as ApiResult<T>,
+        setCookie,
+        /** "name=value" from Set-Cookie, ready to send back. */
+        cookie: setCookie?.split(';')[0],
+    };
+};
+
+/** Starts a guest session over HTTP, like the web app does on page load. */
+const newSession = async () => {
+    const reply = await post('/auth/session');
+    if (!reply.body.ok || !reply.cookie) throw new Error('no session');
+    return { user: reply.body.data, cookie: reply.cookie };
+};
+
+/** Opens a socket with this cookie (no cookie: none sent). Rejects with the connect_error. */
+const openSocket = (cookie?: string) => {
+    const socket: ClientSocket = connect(url, {
+        extraHeaders: cookie ? { cookie } : {},
+        transports: ['websocket'],
+        forceNew: true,
+        reconnection: false,
+    });
+    sockets.push(socket);
+    return new Promise<{ socket: ClientSocket; user: UserInfo; room: RoomView | null }>((resolve, reject) => {
+        socket.once('welcome', (welcome) => resolve({ socket, ...welcome }));
+        socket.once('connect_error', reject);
+    });
+};
+
+/** Connects a client as a new guest, or as an existing session (another tab, a reconnect). */
+const connectClient = async (cookie?: string) => {
+    const sessionCookie = cookie ?? (await newSession()).cookie;
+    return { ...(await openSocket(sessionCookie)), cookie: sessionCookie };
+};
 
 /** Resolves with the next room:update that matches `predicate`. Start waiting BEFORE causing it. */
 const nextUpdate = (
@@ -62,21 +140,6 @@ const nextUpdate = (
         socket.on('room:update', onUpdate);
     });
 
-/** Connects a client (optionally as an existing session) and waits for its welcome. */
-const connectClient = async (sessionId?: string) => {
-    const socket: ClientSocket = connect(url, {
-        auth: sessionId ? { sessionId } : {},
-        transports: ['websocket'],
-        forceNew: true,
-        reconnection: false,
-    });
-    sockets.push(socket);
-    const welcome = await new Promise<{ session: SessionInfo; room: RoomView | null }>((resolve, reject) => {
-        socket.once('welcome', resolve);
-        socket.once('connect_error', reject);
-    });
-    return { socket, ...welcome };
-};
 
 const seatOf = (room: RoomView, userId: string) => room.players.find((p) => p.userId === userId)?.seat;
 
@@ -129,24 +192,135 @@ describe('HTTP', () => {
     });
 });
 
-describe('sessions', () => {
-    it('gives each new client a guest identity', async () => {
-        const { session } = await connectClient();
-        expect(session.sessionId).toBeTruthy();
-        expect(session.userId).toBeTruthy();
-        expect(session.nickname).toMatch(/^[A-Z][a-z]+ [A-Z][a-z]+$/);
+describe('sessions and accounts', () => {
+    const signUp = (cookie: string, username = 'Alice', password = 'correct horse') =>
+        post('/auth/signup', { username, password }, { cookie });
+
+    it('starts a guest with an httpOnly session cookie', async () => {
+        const reply = await post('/auth/session');
+        expect(reply.status).toBe(200);
+        expect(reply.body).toEqual({
+            ok: true,
+            data: {
+                userId: expect.any(String),
+                nickname: expect.stringMatching(/^[A-Z][a-z]+ [A-Z][a-z]+$/),
+                username: null,
+            },
+        });
+        expect(reply.setCookie).toMatch(/^tripla_session=[\w-]{43};/);
+        expect(reply.setCookie).toContain('HttpOnly');
+        expect(reply.setCookie).toContain('SameSite=Lax');
+        expect(reply.setCookie).toContain('Expires=');
     });
 
-    it('keeps the same identity when reconnecting with the session id', async () => {
-        const first = await connectClient();
-        first.socket.disconnect();
-        const second = await connectClient(first.session.sessionId);
-        expect(second.session).toEqual(first.session);
+    it('recognises the same cookie, over HTTP and on the socket', async () => {
+        const { user, cookie } = await newSession();
+        expect((await post('/auth/session', {}, { cookie })).body).toEqual({ ok: true, data: user });
+        expect((await openSocket(cookie)).user).toEqual(user);
     });
 
-    it('starts a new identity for an unknown session id', async () => {
-        const { session } = await connectClient('made-up');
-        expect(session.sessionId).not.toBe('made-up');
+    it('refuses a socket without a valid session cookie', async () => {
+        await expect(openSocket()).rejects.toThrow('not_signed_in');
+        await expect(openSocket('tripla_session=made-up')).rejects.toThrow('not_signed_in');
+    });
+
+    it("signing up keeps the guest's user id and replaces the session token", async () => {
+        const guest = await newSession();
+        const reply = await signUp(guest.cookie);
+
+        expect(reply.body).toEqual({
+            ok: true,
+            data: { userId: guest.user.userId, nickname: 'Alice', username: 'Alice' },
+        });
+        expect(reply.cookie).toBeDefined();
+        expect(reply.cookie).not.toBe(guest.cookie);
+        await expect(openSocket(guest.cookie)).rejects.toThrow('not_signed_in');
+        expect((await openSocket(reply.cookie)).user.username).toBe('Alice');
+    });
+
+    it('explains refused sign-ups', async () => {
+        const { cookie } = await newSession();
+        const other = await newSession();
+        const account = (await signUp(other.cookie)).cookie!;
+
+        expect(await post('/auth/signup', { username: 'Bob', password: 'correct horse' })).toMatchObject({
+            status: 401,
+            body: { ok: false, error: 'not_signed_in' },
+        });
+        expect(await signUp(cookie, 'no spaces!')).toMatchObject({ status: 400, body: { error: 'bad_request' } });
+        expect(await signUp(cookie, 'Bob', 'short')).toMatchObject({ status: 400, body: { error: 'bad_request' } });
+        expect(await post('/auth/signup', '{not json', { cookie })).toMatchObject({
+            status: 400,
+            body: { error: 'bad_request' },
+        });
+        expect(await signUp(cookie, 'ALICE')).toMatchObject({ status: 409, body: { error: 'username_taken' } });
+        expect(await signUp(account, 'Alice2')).toMatchObject({
+            status: 409,
+            body: { error: 'already_registered' },
+        });
+    });
+
+    it('logging in switches this browser to the account', async () => {
+        const alice = (await signUp((await newSession()).cookie)).body;
+        if (!alice.ok) throw new Error('sign-up failed');
+
+        const elsewhere = await newSession(); // a guest on another device
+        const reply = await post('/auth/login', { username: 'alice', password: 'correct horse' }, elsewhere);
+
+        expect(reply.body).toEqual({ ok: true, data: alice.data });
+        expect((await openSocket(reply.cookie)).user.userId).toBe(alice.data.userId);
+        await expect(openSocket(elsewhere.cookie)).rejects.toThrow('not_signed_in');
+    });
+
+    it('gives the same answer for a wrong password and an unknown username', async () => {
+        await signUp((await newSession()).cookie);
+        for (const credentials of [
+            { username: 'Alice', password: 'wrong horse' },
+            { username: 'Nobody', password: 'correct horse' },
+            { username: '??', password: 'x' },
+        ]) {
+            expect(await post('/auth/login', credentials)).toMatchObject({
+                status: 401,
+                body: { ok: false, error: 'invalid_credentials' },
+                setCookie: undefined,
+            });
+        }
+    });
+
+    it('logging out ends the session and clears the cookie', async () => {
+        const account = (await signUp((await newSession()).cookie)).cookie!;
+        const reply = await post('/auth/logout', {}, { cookie: account });
+
+        expect(reply.body).toEqual({ ok: true, data: null });
+        expect(reply.setCookie).toMatch(/^tripla_session=;.*Expires=Thu, 01 Jan 1970/);
+        await expect(openSocket(account)).rejects.toThrow('not_signed_in');
+        expect((await post('/auth/login', { username: 'Alice', password: 'correct horse' })).status).toBe(200);
+    });
+
+    it('will not change who you are in the middle of a room', async () => {
+        const { alice } = await startGame();
+        const credentials = { username: 'Alice', password: 'correct horse' };
+        for (const path of ['/auth/signup', '/auth/login', '/auth/logout']) {
+            expect(await post(path, credentials, { cookie: alice.cookie })).toMatchObject({
+                status: 409,
+                body: { error: 'in_room' },
+            });
+        }
+    });
+
+    it('refuses auth requests from other sites', async () => {
+        const reply = await post('/auth/session', {}, { origin: 'http://evil.test' });
+        expect(reply).toMatchObject({ status: 403, body: { error: 'forbidden_origin' }, setCookie: undefined });
+    });
+
+    it('slows down password guessing', async () => {
+        await app.close();
+        await startApp({ authRateLimit: { windowMs: 60_000, limit: 2 } });
+        const guess = () => post('/auth/login', { username: 'Alice', password: 'wrong horse' });
+
+        expect((await guess()).status).toBe(401);
+        expect((await guess()).status).toBe(401);
+        expect(await guess()).toMatchObject({ status: 429, body: { error: 'rate_limited' } });
     });
 });
 
@@ -161,9 +335,9 @@ describe('a full game', () => {
 
         for (const room of await Promise.all([aliceSeesEnd, bobSeesEnd])) {
             expect(room.game?.result).toMatchObject({ status: 'won', winner: 0 });
-            expect(seatOf(room, alice.session.userId)).toBe(0);
+            expect(seatOf(room, alice.user.userId)).toBe(0);
             expect(room.players.map((p) => p.nickname).sort()).toEqual(
-                [alice.session.nickname, bob.session.nickname].sort(),
+                [alice.user.nickname, bob.user.nickname].sort(),
             );
         }
     });
@@ -177,8 +351,8 @@ describe('a full game', () => {
         await bob.socket.emitWithAck('game:rematch');
         const room = await restarted;
 
-        expect(seatOf(room, alice.session.userId)).toBe(1);
-        expect(seatOf(room, bob.session.userId)).toBe(0);
+        expect(seatOf(room, alice.user.userId)).toBe(1);
+        expect(seatOf(room, bob.user.userId)).toBe(0);
         expect(room.game?.history).toEqual([]);
     });
 });
@@ -248,12 +422,12 @@ describe('leaving and disconnecting', () => {
         const aliceSeesDrop = nextUpdate(alice.socket, (r) => r.players.some((p) => !p.connected));
         bob.socket.disconnect();
         const dropped = await aliceSeesDrop;
-        const bobView = dropped.players.find((p) => p.userId === bob.session.userId);
+        const bobView = dropped.players.find((p) => p.userId === bob.user.userId);
         expect(bobView?.connected).toBe(false);
         expect(bobView?.reconnectBy).toBeGreaterThan(Date.now());
 
         const aliceSeesReturn = nextUpdate(alice.socket, (r) => r.players.every((p) => p.connected));
-        const back = await connectClient(bob.session.sessionId);
+        const back = await connectClient(bob.cookie);
         await aliceSeesReturn;
 
         expect(back.room?.code).toBe(code); // Bob is put straight back into his room
@@ -274,14 +448,14 @@ describe('leaving and disconnecting', () => {
         expect(room.game?.result).toMatchObject({ status: 'won', winner: 0 });
 
         // When Bob finally comes back, the welcome tells him he has no room any more.
-        const late = await connectClient(bob.session.sessionId);
-        expect(late.session.userId).toBe(bob.session.userId);
+        const late = await connectClient(bob.cookie);
+        expect(late.user.userId).toBe(bob.user.userId);
         expect(late.room).toBeNull();
     });
 
     it('tells the other tabs when a user leaves their room', async () => {
         const { alice } = await startGame();
-        const aliceTab2 = await connectClient(alice.session.sessionId);
+        const aliceTab2 = await connectClient(alice.cookie);
         const tab2Told = new Promise((resolve) => aliceTab2.socket.once('room:left', resolve));
 
         await alice.socket.emitWithAck('room:leave');
@@ -290,7 +464,7 @@ describe('leaving and disconnecting', () => {
 
     it('a second tab follows the room, and closing one tab is not a disconnect', async () => {
         const { alice, bob } = await startGame();
-        const aliceTab2 = await connectClient(alice.session.sessionId);
+        const aliceTab2 = await connectClient(alice.cookie);
         expect(aliceTab2.room?.status).toBe('playing');
 
         // A move made from Alice's first tab shows up in her second tab.
@@ -301,8 +475,8 @@ describe('leaving and disconnecting', () => {
         // Closing one of Alice's tabs leaves her connected.
         alice.socket.disconnect();
         await new Promise((resolve) => setTimeout(resolve, 50));
-        const room = app.rooms.roomOf(alice.session.userId);
-        expect(room?.players.find((p) => p.userId === alice.session.userId)?.connected).toBe(true);
+        const room = app.rooms.roomOf(alice.user.userId);
+        expect(room?.players.find((p) => p.userId === alice.user.userId)?.connected).toBe(true);
         expect(bob.socket.connected).toBe(true);
     });
 

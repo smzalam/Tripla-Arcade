@@ -27,4 +27,18 @@ describe('loadConfig', () => {
         expect(() => loadConfig(env)).toThrow(ConfigError);
         expect(() => loadConfig(env)).toThrow(message);
     });
+
+    it('uses a local PGlite database unless DATABASE_URL is set', () => {
+        expect(loadConfig({ ALLOWED_ORIGINS: 'http://a.test' }).databaseUrl).toBe('pglite:.data/pglite');
+        const url = 'postgresql://u:p@db.example/tripla?sslmode=require';
+        expect(loadConfig({ ALLOWED_ORIGINS: 'http://a.test', DATABASE_URL: url }).databaseUrl).toBe(url);
+    });
+
+    it.each([
+        ['DATABASE_URL is not a database URL', { DATABASE_URL: 'mysql://x' }, /DATABASE_URL/],
+        ['production has no Postgres URL', { NODE_ENV: 'production' }, /postgres:\/\/ URL in production/],
+        ['production uses PGlite', { NODE_ENV: 'production', DATABASE_URL: 'pglite:memory' }, /in production/],
+    ])('fails clearly when %s', (_label, env, message) => {
+        expect(() => loadConfig({ ALLOWED_ORIGINS: 'http://a.test', ...env })).toThrow(message);
+    });
 });

@@ -103,16 +103,18 @@ Notes from doing it: the server now sends `welcome` (session + current room or `
 
 ## Phase 5 — Database & accounts
 
-- [ ] Set up the DB (Postgres + Prisma/Drizzle, or Mongo + Mongoose) and a local dev DB (Docker or a free hosted dev instance)
-- [ ] Schema: `User` (guests included: they are rows too, with no password), `GameResult`, `DailyConfig`, `DailyPowerUp`, `DailyProgress` (per user per puzzle date: attempts used, won on attempt N, first-win time), `UserStats` (current/best streak, last puzzle date played)
-- [ ] Persist guest sessions in the DB (today they're in memory and lost on restart), so streaks survive server restarts
-- [ ] Migrations, plus a seed script for local data
-- [ ] Auth routes: `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
-- [ ] Passwords hashed with bcrypt or argon2; session in an httpOnly cookie (or JWT); **never store password data in the client**
-- [ ] Socket auth: the handshake reads the session, so logged-in players get their real user id
-- [ ] Guest → account: optionally keep the guest's progress for the day when they sign up
-- [ ] Rate-limit auth routes; check input with zod
-- [ ] Web: login/signup modal (`type="password"`, error messages), user menu, logout
+- [x] Set up the DB: Postgres through Drizzle. Locally Postgres runs inside the server ([PGlite](https://pglite.dev), nothing to install, saved in `apps/server/.data/`); production uses a real Postgres URL (Neon)
+- [x] Schema: `users` (guests included: rows with no username/password) and `sessions`. The daily tables (`DailyConfig`, `DailyPowerUp`, `DailyProgress`, `UserStats`) and `GameResult` are added in Phases 7 and 9, next to the code that uses them
+- [x] Persist guest sessions in the DB, so guests (and later their streaks) survive server restarts (checked by restarting the server)
+- [x] Migrations (`pnpm db:generate`, applied by the server on start-up), plus a seed script (`pnpm db:seed`: alice / bob)
+- [x] Auth routes: `POST /auth/session` (your user; starts a guest if needed), `/auth/signup`, `/auth/login`, `/auth/logout`
+- [x] Passwords hashed with argon2id; session token in an httpOnly cookie, only its hash in the DB; **no password or session data in the client**
+- [x] Socket auth: the handshake reads the session cookie; no valid cookie → refused with `not_signed_in`
+- [x] Guest → account: signing up upgrades the guest in place (same user id), so everything they played is kept. Logging in to an existing account doesn't merge the guest's games
+- [x] Rate-limit auth routes (failed attempts only) and new sessions; check input with zod; refuse other origins
+- [x] Web: sign-up / log-in form on the Profile page (`type="password"`, error messages), log out; other tabs follow sign-in/out
+
+Notes: sign-up, login and logout are refused while you're in a room (your game is tied to who you are). `SESSION_SECRET` was dropped from `.env.example`: sessions are random tokens checked against the DB, so nothing needs signing. Checked in a real browser: 13 account checks (sign up, second tab, logout and login followed by the other tab, wrong password, refresh, cookie hidden from scripts) plus the 16 two-player checks.
 
 ## Phase 6 — Remaining games
 
@@ -184,7 +186,7 @@ Hosting note: the server keeps long-lived WebSocket connections and in-memory ro
 
 - [ ] Pick hosts: web (Vercel / Netlify / Cloudflare Pages), server (Render / Fly.io / Railway), DB (Neon / Supabase for Postgres, or Atlas for Mongo)
 - [ ] Dockerfile for `apps/server` (multi-stage, builds the engine too), or the host's Node build config
-- [ ] Production env vars set on each host: DB URL, session secret, `ALLOWED_ORIGINS`, `VITE_SERVER_URL`
+- [ ] Production env vars set on each host: `DATABASE_URL`, `ALLOWED_ORIGINS`, `TRUST_PROXY=1` (behind the host's proxy), `NODE_ENV=production`, `VITE_SERVER_URL`
 - [ ] Run DB migrations as part of the deploy
 - [ ] **Run one server instance** (rooms are in memory). If you ever scale out: Redis adapter + sticky sessions
 - [ ] Graceful shutdown: on SIGTERM, tell players, finish saving results, then exit
@@ -203,5 +205,6 @@ Hosting note: the server keeps long-lived WebSocket connections and in-memory ro
 
 - [ ] Watch errors and logs for the first week
 - [ ] Add maps, special cells, and power-ups over time (only content changes, thanks to the engine)
+- [ ] Clean up guests that never came back (no session left and no games), and expired sessions
 - [ ] Anti-cheat for the leaderboard (e.g. flag a first win that seems impossibly fast, one account farming wins against a second account)
 - [ ] Ideas: spectators, in-game chat, friends/challenges, matchmaking for players with no friend online

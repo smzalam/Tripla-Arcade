@@ -5,6 +5,7 @@ import { socket } from '../lib/socket';
 type Events = ServerToClientEvents & {
     connect: () => void;
     disconnect: () => void;
+    connect_error: (err: Error) => void;
 };
 
 /**

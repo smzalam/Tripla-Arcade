@@ -1,20 +1,22 @@
 import { type GameType, isGameType } from '@tripla/engine';
-import type {
-    AckResult,
-    ClientToServerEvents,
-    HandshakeAuth,
-    ServerToClientEvents,
+import {
+    type AckResult,
+    type ClientToServerEvents,
+    NOT_SIGNED_IN,
+    type ServerToClientEvents,
+    type UserInfo,
 } from '@tripla/protocol';
 import type { Server, Socket } from 'socket.io';
 import { z } from 'zod';
-import type { SessionStore, Session } from '../identity/sessions';
+import type { IdentityStore } from '../identity/IdentityStore';
+import { readSessionToken } from '../identity/sessionCookie';
 import type { Logger } from '../logger';
 import type { RoomManager, RoomResult } from '../rooms/RoomManager';
 import { normalizeRoomCode } from '../rooms/roomCodes';
 import { toRoomView } from '../rooms/view';
 
 export interface SocketData {
-    session: Session;
+    user: UserInfo;
 }
 
 export type GameServer = Server<ClientToServerEvents, ServerToClientEvents, Record<string, never>, SocketData>;
@@ -36,23 +38,29 @@ const toAck = (result: RoomResult): AckResult => (result.ok ? { ok: true, data: 
 
 interface Deps {
     rooms: RoomManager;
-    sessions: SessionStore;
+    identity: IdentityStore;
     logger: Logger;
 }
 
-export const attachSocketHandlers = (io: GameServer, { rooms, sessions, logger }: Deps): void => {
-    // Identify every connection: reuse the session the client sent, or start a new guest session.
-    io.use((socket, next) => {
-        const auth = socket.handshake.auth as HandshakeAuth | undefined;
-        const existing = typeof auth?.sessionId === 'string' ? sessions.find(auth.sessionId) : undefined;
-        socket.data.session = existing ?? sessions.create();
-        next();
+export const attachSocketHandlers = (io: GameServer, { rooms, identity, logger }: Deps): void => {
+    // Identify every connection from its session cookie. Without a valid one the connection is
+    // refused with NOT_SIGNED_IN, and the client calls POST /auth/session and tries again.
+    io.use(async (socket, next) => {
+        try {
+            const token = readSessionToken(socket.handshake.headers.cookie);
+            const session = token ? await identity.findSession(token) : null;
+            if (!session) return next(new Error(NOT_SIGNED_IN));
+            socket.data.user = session.user;
+            next();
+        } catch (err) {
+            logger.error({ err }, 'socket sign-in failed');
+            next(new Error('server_error'));
+        }
     });
 
     io.on('connection', (socket: GameSocket) => {
-        const { session } = socket.data;
-        const { userId } = session;
-        const user = { userId, nickname: session.nickname };
+        const { user } = socket.data;
+        const { userId } = user;
         const log = logger.child({ userId, socket: socket.id });
         log.debug('connected');
 
@@ -86,7 +94,7 @@ export const attachSocketHandlers = (io: GameServer, { rooms, sessions, logger }
         if (current) void socket.join(roomChannel(current.code));
         rooms.connect(userId);
         // Always tell the client where it stands, including "no room" (e.g. its reconnect time ran out).
-        socket.emit('welcome', { session, room: current ? toRoomView(current) : null });
+        socket.emit('welcome', { user, room: current ? toRoomView(current) : null });
 
         socket.on('room:create', (payload, ack) =>
             respond('room:create', ack, () => {
