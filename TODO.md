@@ -30,6 +30,13 @@ Milestones are marked 🏁. Do not start a phase until the previous milestone is
 - [x] **History:** view-only (date, game, map, the player's result)
 - [x] **Timer, players who aren't moving:** forfeit after 3 timeouts in a row
 - [x] Update the README's game list (Tic Tac Toe + Ultimate, Connect 4, Quill Thrill, Quack Quad)
+- [x] **Wordle-style daily loop** (games stay live 2-player; no share card):
+  - **Attempts:** each player gets **5 counted daily games** per day. A loss, draw or forfeit uses one; a **win ends your day** (like solving the Wordle)
+  - **Day over** (won, or out of attempts): you can still play, but those games use standard rules and don't count. A room is "daily" only if **both** players still have attempts left on the same puzzle date
+  - **Streak:** consecutive puzzle days with a win. A missed day, or running out of attempts, resets it to 0
+  - **Stats:** days played, win %, current and best streak, and a "won on attempt" distribution (1–5, or ✗), like Wordle's guess distribution
+  - **No sign-up needed:** guests get all of this, saved on the server under their guest id; an account only syncs it across devices
+  - Leaderboard metric is unchanged (time to first win, losses before it count)
 
 ## Phase 1 — Monorepo setup
 
@@ -97,7 +104,8 @@ Notes from doing it: the server now sends `welcome` (session + current room or `
 ## Phase 5 — Database & accounts
 
 - [ ] Set up the DB (Postgres + Prisma/Drizzle, or Mongo + Mongoose) and a local dev DB (Docker or a free hosted dev instance)
-- [ ] Schema: `User`, `GameResult`, `DailyConfig`, `DailyPowerUp`, `DailyProgress` (first-win tracking)
+- [ ] Schema: `User` (guests included: they are rows too, with no password), `GameResult`, `DailyConfig`, `DailyPowerUp`, `DailyProgress` (per user per puzzle date: attempts used, won on attempt N, first-win time), `UserStats` (current/best streak, last puzzle date played)
+- [ ] Persist guest sessions in the DB (today they're in memory and lost on restart), so streaks survive server restarts
 - [ ] Migrations, plus a seed script for local data
 - [ ] Auth routes: `POST /auth/signup`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`
 - [ ] Passwords hashed with bcrypt or argon2; session in an httpOnly cookie (or JWT); **never store password data in the client**
@@ -132,6 +140,9 @@ Notes from doing it: the server now sends `welcome` (session + current room or `
 - [ ] Web: today's game on the home page / game picker; Details modal shows the real map, rules, special cells with their history text
 - [ ] Web: power-up card in the game UI, targeting mode, "used" state
 - [ ] Toggle between daily and standard rules (per room, see Phase 8)
+- [ ] Attempts: the server checks both players have attempts left before a room plays daily rules; each finished daily game uses one; a win ends the day
+- [ ] Streaks: update on the first win of a day; reset when a day is missed or attempts run out (worked out from the player's puzzle date, no cron job)
+- [ ] Web: "Attempt 2 of 5" in the game, and a "Day done, come back tomorrow (next puzzle in 5h 12m)" screen with today's result
 
 ## Phase 8 — Room settings & timer
 
@@ -147,6 +158,7 @@ Notes from doing it: the server now sends `welcome` (session + current room or `
 - [ ] Track first-win time per user per day using the Phase 0 definition; only daily-rules games count
 - [ ] `GET /leaderboard?date=`: ranked, paginated, includes the caller's own rank
 - [ ] Leaderboard page (today + past days)
+- [ ] Stats modal (shown after the day ends and from the nav): days played, win %, current/best streak, "won on attempt" bar chart
 - [ ] Profile page: stats, history, today's power-up, change display name
 - [ ] Guide page: each game's rules; how maps, walls, special cells, power-ups, and the leaderboard work
 
