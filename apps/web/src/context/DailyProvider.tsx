@@ -19,15 +19,17 @@ export function DailyProvider({ children }: { children: ReactNode }) {
 
     const refresh = useCallback(() => {
         const mine = ++latest.current;
-        void getApi<DailyResponse>(`/daily?tz=${encodeURIComponent(localTimeZone())}`).then((result) => {
-            if (mine !== latest.current) return; // a newer request is on its way
-            if (result.ok) {
-                setDaily(result.data);
-                setError(null);
-            } else {
-                setError(errorMessage(result.error));
-            }
-        });
+        void getApi<DailyResponse>(`/daily?tz=${encodeURIComponent(localTimeZone())}`).then(
+            (result) => {
+                if (mine !== latest.current) return; // a newer request is on its way
+                if (result.ok) {
+                    setDaily(result.data);
+                    setError(null);
+                } else {
+                    setError(errorMessage(result.error));
+                }
+            },
+        );
     }, []);
 
     const userId = user?.userId ?? null;
@@ -45,6 +47,9 @@ export function DailyProvider({ children }: { children: ReactNode }) {
         return () => clearTimeout(id);
     }, [userId, daily?.puzzle.date, refresh]);
 
-    const value = useMemo<DailyContextValue>(() => ({ daily, error, refresh }), [daily, error, refresh]);
+    const value = useMemo<DailyContextValue>(
+        () => ({ daily, error, refresh }),
+        [daily, error, refresh],
+    );
     return <DailyContext.Provider value={value}>{children}</DailyContext.Provider>;
 }

@@ -43,9 +43,14 @@ const PLAYING: GameResult = { status: 'playing' };
 
 /** The 8 lines of a 3×3 grid, as indexes 0–8 in reading order. */
 const LINES = [
-    [0, 1, 2], [3, 4, 5], [6, 7, 8],
-    [0, 3, 6], [1, 4, 7], [2, 5, 8],
-    [0, 4, 8], [2, 4, 6],
+    [0, 1, 2],
+    [3, 4, 5],
+    [6, 7, 8],
+    [0, 3, 6],
+    [1, 4, 7],
+    [2, 5, 8],
+    [0, 4, 8],
+    [2, 4, 6],
 ] as const;
 
 /** Which small board (0–8) a cell is in. */
@@ -67,9 +72,14 @@ export const cellsOfSmallBoard = (b: number): Coord[] => {
 const lineOf = (values: readonly unknown[], seat: Seat) =>
     LINES.find((line) => line.every((i) => values[i] === seat)) ?? null;
 
-const isOpen = (state: Pick<UltimateState, 'smallBoards'>, b: number) => state.smallBoards[b] === null;
+const isOpen = (state: Pick<UltimateState, 'smallBoards'>, b: number) =>
+    state.smallBoards[b] === null;
 
-const STANDARD_MAP = { id: 'uttt-standard', name: 'Classic', layout: Array(9).fill('.........') as string[] };
+const STANDARD_MAP = {
+    id: 'uttt-standard',
+    name: 'Classic',
+    layout: Array(9).fill('.........') as string[],
+};
 
 export const ultimateTicTacToe: GameDefinition<UltimateState, UltimateMove, UltimateConfig> = {
     type: ULTIMATE_TIC_TAC_TOE,
@@ -89,7 +99,8 @@ export const ultimateTicTacToe: GameDefinition<UltimateState, UltimateMove, Ulti
 
     getValidMoves(state, seat) {
         if (state.result.status !== 'playing' || seat !== state.turn) return [];
-        const boards = state.activeBoard === null ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [state.activeBoard];
+        const boards =
+            state.activeBoard === null ? [0, 1, 2, 3, 4, 5, 6, 7, 8] : [state.activeBoard];
         return boards
             .filter((b) => isOpen(state, b))
             .flatMap(cellsOfSmallBoard)
@@ -99,7 +110,8 @@ export const ultimateTicTacToe: GameDefinition<UltimateState, UltimateMove, Ulti
     applyMove(state, move, seat) {
         if (state.result.status !== 'playing') return { ok: false, error: 'game_over' };
         if (seat !== state.turn) return { ok: false, error: 'not_your_turn' };
-        if (!Number.isInteger(move?.x) || !Number.isInteger(move?.y)) return { ok: false, error: 'invalid_cell' };
+        if (!Number.isInteger(move?.x) || !Number.isInteger(move?.y))
+            return { ok: false, error: 'invalid_cell' };
         const cell = getCell(state.board, move);
         if (!cell) return { ok: false, error: 'invalid_cell' };
 

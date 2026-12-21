@@ -60,11 +60,15 @@ function Leaderboard() {
             <div className="flex max-w-3xl flex-col gap-4">
                 <h2 className="text-4xl font-bold">Leaderboard</h2>
                 <p className="text-lg opacity-80">
-                    Ranked by time to solve: from the start of your first daily game that day to the end of your winning
-                    one, so losses on the way count. Only daily games count.
+                    Ranked by time to solve: from the start of your first daily game that day to the
+                    end of your winning one, so losses on the way count. Only daily games count.
                 </p>
                 <div className="flex items-center gap-3 text-xl">
-                    <button className="rounded-md bg-secondary px-3 py-1" onClick={() => go(-1)} aria-label="Previous day">
+                    <button
+                        className="rounded-md bg-secondary px-3 py-1"
+                        onClick={() => go(-1)}
+                        aria-label="Previous day"
+                    >
                         ←
                     </button>
                     <span aria-live="polite">
@@ -91,7 +95,9 @@ function Leaderboard() {
                 )}
                 {error && <p role="alert">{error}</p>}
 
-                {board && rows.length === 0 && <p className="text-xl">Nobody has won this day yet.</p>}
+                {board && rows.length === 0 && (
+                    <p className="text-xl">Nobody has won this day yet.</p>
+                )}
                 {rows.length > 0 && (
                     <table className="w-full text-left text-lg">
                         <thead>

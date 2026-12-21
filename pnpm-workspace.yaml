@@ -1,8 +1,8 @@
 # Every folder matched here is a workspace package that pnpm links together.
 packages:
-  - "apps/*"
-  - "packages/*"
+    - 'apps/*'
+    - 'packages/*'
 allowBuilds:
-  esbuild: true
+    esbuild: true
 minimumReleaseAgeExclude:
-  - vite@8.4.5
+    - vite@8.4.5

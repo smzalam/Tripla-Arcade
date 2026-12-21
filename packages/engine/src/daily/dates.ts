@@ -26,7 +26,8 @@ export const addDays = (date: PuzzleDate, days: number): PuzzleDate =>
     new Date(toUtcMs(date) + days * DAY_MS).toISOString().slice(0, 10);
 
 /** Days from a to b (b − a). */
-export const daysBetween = (a: PuzzleDate, b: PuzzleDate): number => Math.round((toUtcMs(b) - toUtcMs(a)) / DAY_MS);
+export const daysBetween = (a: PuzzleDate, b: PuzzleDate): number =>
+    Math.round((toUtcMs(b) - toUtcMs(a)) / DAY_MS);
 
 /** The puzzle's number: #1 on FIRST_PUZZLE_DATE, counting up a day at a time. */
 export const puzzleNumber = (date: PuzzleDate): number => daysBetween(FIRST_PUZZLE_DATE, date) + 1;
@@ -45,7 +46,10 @@ export const isValidTimeZone = (timeZone: unknown): timeZone is string => {
 export const dateInTimeZone = (now: number, timeZone: string): PuzzleDate => {
     const zone = isValidTimeZone(timeZone) ? timeZone : 'UTC';
     // en-CA formats dates as YYYY-MM-DD.
-    return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(
-        now,
-    );
+    return new Intl.DateTimeFormat('en-CA', {
+        timeZone: zone,
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+    }).format(now);
 };

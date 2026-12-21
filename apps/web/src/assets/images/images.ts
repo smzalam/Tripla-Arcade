@@ -11,6 +11,6 @@ const IMAGES = {
     quackQuad: new URL('./quackquad.svg', import.meta.url).href,
     quillThrill: new URL('./quillthrill.svg', import.meta.url).href,
     settings: new URL('./settings.png', import.meta.url).href,
-}
+};
 
 export default IMAGES;

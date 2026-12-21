@@ -26,4 +26,9 @@ export const formatDuration = (ms: number): string => {
 
 /** "Mon 21 Dec" for a YYYY-MM-DD puzzle date. */
 export const formatPuzzleDate = (date: string): string =>
-    new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+    new Date(`${date}T12:00:00Z`).toLocaleDateString(undefined, {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        timeZone: 'UTC',
+    });

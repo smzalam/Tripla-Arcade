@@ -47,12 +47,16 @@ const Profile = () => {
                         {powerUp ? (
                             <p className="text-lg">
                                 <strong>{powerUp.name}</strong>: {powerUp.description}{' '}
-                                {daily.progress.powerUpUsed ? "You've used it today." : 'Ready to use in a daily game.'}
+                                {daily.progress.powerUpUsed
+                                    ? "You've used it today."
+                                    : 'Ready to use in a daily game.'}
                             </p>
                         ) : (
                             <p className="text-lg">No power-up today (it&apos;s a typing race).</p>
                         )}
-                        <p className="text-base opacity-80">Your previous days are listed under Games.</p>
+                        <p className="text-base opacity-80">
+                            Your previous days are listed under Games.
+                        </p>
                     </section>
                 )}
 
@@ -63,7 +67,8 @@ const Profile = () => {
                     {user.username ? (
                         <>
                             <p className="text-xl">
-                                Signed in as <strong>{user.username}</strong>. Sign in on any device to carry on there.
+                                Signed in as <strong>{user.username}</strong>. Sign in on any device
+                                to carry on there.
                             </p>
                             <button
                                 onClick={() => void onLogOut()}
@@ -81,8 +86,8 @@ const Profile = () => {
                     ) : (
                         <>
                             <p className="text-xl">
-                                You&apos;re playing as a guest. Your streak and stats are saved for this browser; make an
-                                account to play on other devices too.
+                                You&apos;re playing as a guest. Your streak and stats are saved for
+                                this browser; make an account to play on other devices too.
                             </p>
                             <AuthForm />
                         </>
@@ -105,7 +110,7 @@ function NicknameForm({ nickname }: { nickname: string }) {
         event.preventDefault();
         const name = value.trim();
         if (!NICKNAME_PATTERN.test(name)) {
-            setError('Use 3–24 letters, numbers, spaces or _ . \' -');
+            setError("Use 3–24 letters, numbers, spaces or _ . ' -");
             return;
         }
         setBusy(true);
@@ -120,7 +125,10 @@ function NicknameForm({ nickname }: { nickname: string }) {
         return (
             <div className="flex flex-wrap items-center gap-4">
                 <h2 className="text-4xl font-bold">{nickname}</h2>
-                <button className="rounded-md bg-secondary px-3 py-1 text-lg" onClick={() => setEditing(true)}>
+                <button
+                    className="rounded-md bg-secondary px-3 py-1 text-lg"
+                    onClick={() => setEditing(true)}
+                >
                     Change name
                 </button>
             </div>
@@ -138,10 +146,18 @@ function NicknameForm({ nickname }: { nickname: string }) {
                     autoFocus
                 />
             </label>
-            <button type="submit" disabled={busy} className="rounded-md bg-accent px-4 py-2 text-lg text-black">
+            <button
+                type="submit"
+                disabled={busy}
+                className="rounded-md bg-accent px-4 py-2 text-lg text-black"
+            >
                 Save
             </button>
-            <button type="button" className="rounded-md bg-secondary px-4 py-2 text-lg" onClick={() => setEditing(false)}>
+            <button
+                type="button"
+                className="rounded-md bg-secondary px-4 py-2 text-lg"
+                onClick={() => setEditing(false)}
+            >
                 Cancel
             </button>
             {error && (

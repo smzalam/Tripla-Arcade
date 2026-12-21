@@ -7,4 +7,5 @@ export const SPECIAL_ICONS: Record<SpecialId, string> = {
     'berlin-wall': '⛏',
 };
 
-export const specialIcon = (id: string | null): string => (id && id in SPECIAL_ICONS ? SPECIAL_ICONS[id as SpecialId] : '★');
+export const specialIcon = (id: string | null): string =>
+    id && id in SPECIAL_ICONS ? SPECIAL_ICONS[id as SpecialId] : '★';

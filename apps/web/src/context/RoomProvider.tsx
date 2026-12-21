@@ -1,4 +1,10 @@
-import { type AckResult, NOT_SIGNED_IN, type RoomCloseReason, type RoomView, type UserInfo } from '@tripla/protocol';
+import {
+    type AckResult,
+    NOT_SIGNED_IN,
+    type RoomCloseReason,
+    type RoomView,
+    type UserInfo,
+} from '@tripla/protocol';
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSocketEvent } from '../hooks/useSocketEvent';
 import { postApi } from '../lib/api';
@@ -82,7 +88,8 @@ export function RoomProvider({ children }: { children: ReactNode }) {
         void connectAsUser();
 
         // Another tab signed in or out: follow it.
-        const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL);
+        const channel =
+            typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel(AUTH_CHANNEL);
         if (channel) channel.onmessage = () => void reconnect();
         authChannel.current = channel;
 
@@ -153,20 +160,27 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     }, []);
 
     const joinRoom = useCallback<RoomContextValue['joinRoom']>(async (code) => {
-        const result = await request<RoomView>(() => socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:join', { code }));
+        const result = await request<RoomView>(() =>
+            socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:join', { code }),
+        );
         if (result.ok) setRoom(result.data);
         return result;
     }, []);
 
     const leaveRoom = useCallback<RoomContextValue['leaveRoom']>(async () => {
-        const result = await request(() => socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:leave'));
+        const result = await request(() =>
+            socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('room:leave'),
+        );
         // Even if the server says we weren't in a room, we aren't in one now.
         if (result.ok || result.error === 'not_in_room') setRoom(null);
         return result;
     }, []);
 
     const move = useCallback<RoomContextValue['move']>(
-        (gameMove) => request(() => socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('game:move', { move: gameMove })),
+        (gameMove) =>
+            request(() =>
+                socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('game:move', { move: gameMove }),
+            ),
         [],
     );
 
@@ -176,7 +190,10 @@ export function RoomProvider({ children }: { children: ReactNode }) {
     );
 
     const activatePowerUp = useCallback<RoomContextValue['activatePowerUp']>(
-        (target) => request(() => socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('game:powerup', { target })),
+        (target) =>
+            request(() =>
+                socket.timeout(REQUEST_TIMEOUT_MS).emitWithAck('game:powerup', { target }),
+            ),
         [],
     );
 

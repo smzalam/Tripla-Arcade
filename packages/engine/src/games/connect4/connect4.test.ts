@@ -28,7 +28,15 @@ describe('Connect 4: dropping pieces', () => {
     });
 
     it('treats a wall as a floor', () => {
-        const board = drawBoard(['...', '...', '...'], [[[0, 0], [0, 1]]]);
+        const board = drawBoard(
+            ['...', '...', '...'],
+            [
+                [
+                    [0, 0],
+                    [0, 1],
+                ],
+            ],
+        );
         expect(dropTarget(board, 0)).toEqual({ x: 0, y: 0 });
     });
 
@@ -39,8 +47,13 @@ describe('Connect 4: dropping pieces', () => {
 
     it('refuses a full column and only offers columns with room', () => {
         const state = play(connect4.createState(), 0, 0, 0, 0, 0, 0);
-        expect(connect4.applyMove(state, { column: 0 }, state.turn)).toEqual({ ok: false, error: 'occupied' });
-        expect(connect4.getValidMoves(state, state.turn).map((m) => m.column)).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(connect4.applyMove(state, { column: 0 }, state.turn)).toEqual({
+            ok: false,
+            error: 'occupied',
+        });
+        expect(connect4.getValidMoves(state, state.turn).map((m) => m.column)).toEqual([
+            1, 2, 3, 4, 5, 6,
+        ]);
     });
 });
 
@@ -71,12 +84,28 @@ describe('Connect 4: winning', () => {
 
     it('refuses moves after the game ends, out of turn, and malformed ones', () => {
         const won = play(connect4.createState(), 0, 0, 1, 1, 2, 2, 3);
-        expect(connect4.applyMove(won, { column: 4 }, 1)).toEqual({ ok: false, error: 'game_over' });
+        expect(connect4.applyMove(won, { column: 4 }, 1)).toEqual({
+            ok: false,
+            error: 'game_over',
+        });
 
         const fresh = connect4.createState();
-        expect(connect4.applyMove(fresh, { column: 0 }, 1)).toEqual({ ok: false, error: 'not_your_turn' });
-        for (const bad of [{ column: 7 }, { column: -1 }, { column: 1.5 }, { column: '2' }, null, {}]) {
-            expect(connect4.applyMove(fresh, bad as never, 0)).toEqual({ ok: false, error: 'invalid_cell' });
+        expect(connect4.applyMove(fresh, { column: 0 }, 1)).toEqual({
+            ok: false,
+            error: 'not_your_turn',
+        });
+        for (const bad of [
+            { column: 7 },
+            { column: -1 },
+            { column: 1.5 },
+            { column: '2' },
+            null,
+            {},
+        ]) {
+            expect(connect4.applyMove(fresh, bad as never, 0)).toEqual({
+                ok: false,
+                error: 'invalid_cell',
+            });
         }
         expect(connect4.getValidMoves(fresh, 1)).toEqual([]);
     });

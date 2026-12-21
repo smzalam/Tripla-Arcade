@@ -1,4 +1,11 @@
-import { type CoordKey, type UltimateState, cellsOfSmallBoard, getCell, toKey, ultimateTicTacToe } from '@tripla/engine';
+import {
+    type CoordKey,
+    type UltimateState,
+    cellsOfSmallBoard,
+    getCell,
+    toKey,
+    ultimateTicTacToe,
+} from '@tripla/engine';
 import classNames from 'classnames';
 import { useMemo } from 'react';
 import { cellLabel } from '../components/Games/GameBoard/layout';
@@ -20,10 +27,15 @@ function UltimateView({ state, seat, connected, onMove, targeting }: GameViewPro
     const playing = state.result.status === 'playing';
 
     return (
-        <div role="grid" aria-label="Ultimate Tic Tac Toe board" className="grid grid-cols-3 gap-2 sm:gap-3 p-1">
+        <div
+            role="grid"
+            aria-label="Ultimate Tic Tac Toe board"
+            className="grid grid-cols-3 gap-2 sm:gap-3 p-1"
+        >
             {state.smallBoards.map((outcome, b) => {
                 const open = outcome === null;
-                const active = playing && open && (state.activeBoard === null || state.activeBoard === b);
+                const active =
+                    playing && open && (state.activeBoard === null || state.activeBoard === b);
                 return (
                     <div
                         key={b}
@@ -47,7 +59,9 @@ function UltimateView({ state, seat, connected, onMove, targeting }: GameViewPro
                                         winning={winning.has(key)}
                                         dim={playing && !active && !targeting}
                                         ariaLabel={cellLabel(at, label, `, small board ${b + 1}`)}
-                                        onClick={() => (targeting ? targeting.pick(at) : void onMove(at))}
+                                        onClick={() =>
+                                            targeting ? targeting.pick(at) : void onMove(at)
+                                        }
                                     />
                                 </div>
                             );

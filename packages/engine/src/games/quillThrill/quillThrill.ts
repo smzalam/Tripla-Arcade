@@ -1,4 +1,11 @@
-import { type GameContext, type GameDefinition, type GameResult, SEATS, type Seat, defaultContext } from '../../core/game';
+import {
+    type GameContext,
+    type GameDefinition,
+    type GameResult,
+    SEATS,
+    type Seat,
+    defaultContext,
+} from '../../core/game';
 import { PASSAGES, type Passage } from './passages';
 
 export const QUILL_THRILL = 'quill-thrill';
@@ -60,17 +67,22 @@ export const accuracyOf = (typed: number, mistakes: number): number =>
     typed + mistakes === 0 ? 1 : typed / (typed + mistakes);
 
 /** Words per minute: (characters ÷ 5) ÷ minutes. */
-export const wpmOf = (typed: number, ms: number): number => (ms <= 0 ? 0 : typed / 5 / (ms / 60_000));
+export const wpmOf = (typed: number, ms: number): number =>
+    ms <= 0 ? 0 : typed / 5 / (ms / 60_000);
 
 const finished = (state: QuillThrillState, seat: Seat) => state.finishedAt[seat] !== null;
 
 const won = (winner: Seat): GameResult => ({ status: 'won', winner, line: null });
 
 /** Compares two players; returns the better seat, or null for a tie. */
-const better = (state: QuillThrillState, key: (seat: Seat) => number, lowerWins = false): Seat | null => {
+const better = (
+    state: QuillThrillState,
+    key: (seat: Seat) => number,
+    lowerWins = false,
+): Seat | null => {
     const [a, b] = [key(0), key(1)];
     if (a === b) return null;
-    return (a > b) !== lowerWins ? 0 : 1;
+    return a > b !== lowerWins ? 0 : 1;
 };
 
 /** The final result once the race is over (both done, or time up), when no one has won outright. */
@@ -129,18 +141,25 @@ export const quillThrill: GameDefinition<QuillThrillState, QuillThrillMove, Quil
     getValidMoves: () => [],
 
     applyMove(state, move, seat, ctx = defaultContext()) {
-        if (state.result.status !== 'playing' || ctx.now >= state.endsAt) return { ok: false, error: 'game_over' };
+        if (state.result.status !== 'playing' || ctx.now >= state.endsAt)
+            return { ok: false, error: 'game_over' };
         if (ctx.now < state.startsAt) return { ok: false, error: 'not_started' };
         const { typed, mistakes } = move ?? ({} as QuillThrillMove);
-        if (!Number.isInteger(typed) || !Number.isInteger(mistakes)) return { ok: false, error: 'invalid_move' };
+        if (!Number.isInteger(typed) || !Number.isInteger(mistakes))
+            return { ok: false, error: 'invalid_move' };
         if (finished(state, seat)) return { ok: false, error: 'invalid_move' };
 
         // Progress and mistakes only go up, and the passage has an end.
-        if (typed < state.progress[seat] || typed > state.passage.text.length || mistakes < state.mistakes[seat]) {
+        if (
+            typed < state.progress[seat] ||
+            typed > state.passage.text.length ||
+            mistakes < state.mistakes[seat]
+        ) {
             return { ok: false, error: 'invalid_move' };
         }
         // Nobody types faster than ~250 WPM (this also stops pasting).
-        const allowed = Math.floor(((ctx.now - state.startsAt) / 1000) * MAX_CHARS_PER_SECOND) + BURST_CHARS;
+        const allowed =
+            Math.floor(((ctx.now - state.startsAt) / 1000) * MAX_CHARS_PER_SECOND) + BURST_CHARS;
         if (typed > allowed) return { ok: false, error: 'too_fast' };
 
         const next: QuillThrillState = {
@@ -148,7 +167,9 @@ export const quillThrill: GameDefinition<QuillThrillState, QuillThrillMove, Quil
             progress: { ...state.progress, [seat]: typed },
             mistakes: { ...state.mistakes, [seat]: mistakes },
             finishedAt:
-                typed === state.passage.text.length ? { ...state.finishedAt, [seat]: ctx.now } : state.finishedAt,
+                typed === state.passage.text.length
+                    ? { ...state.finishedAt, [seat]: ctx.now }
+                    : state.finishedAt,
         };
         return { ok: true, state: { ...next, result: resultAfter(next, seat) } };
     },

@@ -3,7 +3,14 @@ import { buildBoard } from '../core/board';
 import type { Seat } from '../core/game';
 import { GAME_TYPES, getGame } from '../registry';
 import { createDailyState, dailyGameType, getDailyPuzzle } from './daily';
-import { addDays, dateInTimeZone, daysBetween, isPuzzleDate, isValidTimeZone, puzzleNumber } from './dates';
+import {
+    addDays,
+    dateInTimeZone,
+    daysBetween,
+    isPuzzleDate,
+    isValidTimeZone,
+    puzzleNumber,
+} from './dates';
 import { CONNECT_4_DAILY_MAPS, QUACK_QUAD_DAILY_MAPS, TIC_TAC_TOE_DAILY_MAPS } from './maps';
 import { playMove, sabotageTargets, usePowerUp } from './powerUps';
 import { seededRandom } from './random';
@@ -48,11 +55,15 @@ describe('getDailyPuzzle', () => {
 
     it('has every game once in each run of 5 days, and never the same game two days running', () => {
         for (let block = 0; block < 60; block++) {
-            const days = Array.from({ length: 5 }, (_, i) => dailyGameType(addDays('2026-01-01', block * 5 + i)));
+            const days = Array.from({ length: 5 }, (_, i) =>
+                dailyGameType(addDays('2026-01-01', block * 5 + i)),
+            );
             expect(new Set(days).size).toBe(5);
         }
         for (let i = 1; i < YEAR.length; i++) {
-            expect(dailyGameType(YEAR[i] as string), YEAR[i]).not.toBe(dailyGameType(YEAR[i - 1] as string));
+            expect(dailyGameType(YEAR[i] as string), YEAR[i]).not.toBe(
+                dailyGameType(YEAR[i - 1] as string),
+            );
         }
     });
 
@@ -60,15 +71,25 @@ describe('getDailyPuzzle', () => {
         const games = new Set(YEAR.map((d) => getDailyPuzzle(d).game.gameType));
         expect([...games].sort()).toEqual([...GAME_TYPES].sort());
         const maps = new Set(
-            YEAR.map((d) => getDailyPuzzle(d).game.config).map((c) => ('map' in c && c.map ? c.map.id.split('+')[0] : null)),
+            YEAR.map((d) => getDailyPuzzle(d).game.config).map((c) =>
+                'map' in c && c.map ? c.map.id.split('+')[0] : null,
+            ),
         );
-        for (const m of [...TIC_TAC_TOE_DAILY_MAPS, ...CONNECT_4_DAILY_MAPS, ...QUACK_QUAD_DAILY_MAPS]) {
+        for (const m of [
+            ...TIC_TAC_TOE_DAILY_MAPS,
+            ...CONNECT_4_DAILY_MAPS,
+            ...QUACK_QUAD_DAILY_MAPS,
+        ]) {
             expect(maps.has(m.map.id), m.map.id).toBe(true);
         }
     });
 
     it('builds a valid board for every daily map', () => {
-        for (const m of [...TIC_TAC_TOE_DAILY_MAPS, ...CONNECT_4_DAILY_MAPS, ...QUACK_QUAD_DAILY_MAPS]) {
+        for (const m of [
+            ...TIC_TAC_TOE_DAILY_MAPS,
+            ...CONNECT_4_DAILY_MAPS,
+            ...QUACK_QUAD_DAILY_MAPS,
+        ]) {
             expect(() => buildBoard(m.map), m.map.id).not.toThrow();
         }
     });
@@ -77,7 +98,9 @@ describe('getDailyPuzzle', () => {
         for (const date of YEAR) {
             const puzzle = getDailyPuzzle(date);
             const config = puzzle.game.config;
-            const onMap = new Set('map' in config && config.map ? (config.map.specials ?? []).map((s) => s.id) : []);
+            const onMap = new Set(
+                'map' in config && config.map ? (config.map.specials ?? []).map((s) => s.id) : [],
+            );
             expect(new Set(puzzle.specials.map((s) => s.id))).toEqual(onMap);
             if (puzzle.game.gameType === 'quill-thrill') expect(puzzle.powerUp).toBeNull();
             else expect(puzzle.powerUp).not.toBeNull();

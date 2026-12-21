@@ -6,10 +6,17 @@ import { type MapDefinition, getCell, isBlocked } from './board';
 import type { Seat } from './game';
 import { SPECIALS, isSpecialId } from './specials';
 
-const ttt = (map: MapDefinition, length = 3) => ticTacToe.createState({ map, winRule: { kind: 'line', length, axes: 'all' } });
+const ttt = (map: MapDefinition, length = 3) =>
+    ticTacToe.createState({ map, winRule: { kind: 'line', length, axes: 'all' } });
 
 const playAll = <S extends { turn: Seat }>(
-    game: { applyMove(state: S, move: never, seat: Seat): { ok: true; state: S } | { ok: false; error: string } },
+    game: {
+        applyMove(
+            state: S,
+            move: never,
+            seat: Seat,
+        ): { ok: true; state: S } | { ok: false; error: string };
+    },
     state: S,
     moves: unknown[],
 ): S =>
@@ -29,7 +36,12 @@ describe('special cells', () => {
     });
 
     it('Rubicon: you move again, and it is used up', () => {
-        const map: MapDefinition = { id: 't', name: 't', layout: ['...', '...', '...'], specials: [{ at: [1, 1], id: 'rubicon' }] };
+        const map: MapDefinition = {
+            id: 't',
+            name: 't',
+            layout: ['...', '...', '...'],
+            specials: [{ at: [1, 1], id: 'rubicon' }],
+        };
         const state = playAll(ticTacToe, ttt(map), [{ x: 1, y: 1 }]);
         expect(state.turn).toBe(0);
         expect(getCell(state.board, { x: 1, y: 1 })?.special).toBeNull();
@@ -41,7 +53,12 @@ describe('special cells', () => {
             id: 't',
             name: 't',
             layout: ['...', '...', '...'],
-            walls: [[[1, 1], [2, 1]]],
+            walls: [
+                [
+                    [1, 1],
+                    [2, 1],
+                ],
+            ],
             specials: [{ at: [1, 1], id: 'trojan-horse' }],
         };
         // X 0,0 · O 1,0 · X 2,2 · O 2,1 · X 0,2 · O 0,1 ... then X takes the centre.
@@ -60,7 +77,12 @@ describe('special cells', () => {
     });
 
     it('Trojan Horse can win the game away from the cell played', () => {
-        const map: MapDefinition = { id: 't', name: 't', layout: ['...', '...', '...'], specials: [{ at: [1, 2], id: 'trojan-horse' }] };
+        const map: MapDefinition = {
+            id: 't',
+            name: 't',
+            layout: ['...', '...', '...'],
+            specials: [{ at: [1, 2], id: 'trojan-horse' }],
+        };
         // X holds both ends of the middle row, O the centre; X plays below the centre and flips it.
         const state = playAll(ticTacToe, ttt(map), [
             { x: 0, y: 1 },
@@ -78,8 +100,14 @@ describe('special cells', () => {
             name: 't',
             layout: ['...', '...', '...'],
             walls: [
-                [[1, 1], [2, 1]],
-                [[0, 0], [1, 0]],
+                [
+                    [1, 1],
+                    [2, 1],
+                ],
+                [
+                    [0, 0],
+                    [1, 0],
+                ],
             ],
             specials: [{ at: [1, 1], id: 'berlin-wall' }],
         };
@@ -89,13 +117,25 @@ describe('special cells', () => {
     });
 
     it('work in Connect 4 (where the piece lands) and Quack Quad (where the duck lands)', () => {
-        const c4map: MapDefinition = { id: 'c', name: 'c', layout: Array<string>(6).fill('.......'), specials: [{ at: [3, 5], id: 'rubicon' }] };
+        const c4map: MapDefinition = {
+            id: 'c',
+            name: 'c',
+            layout: Array<string>(6).fill('.......'),
+            specials: [{ at: [3, 5], id: 'rubicon' }],
+        };
         const c4 = playAll(connect4, connect4.createState({ map: c4map }), [{ column: 3 }]);
         expect(c4.turn).toBe(0);
 
         // Seat 0's duck at 0,0 glides east until the duck at 5,0 stops it, on 4,0: the special.
-        const qqmap: MapDefinition = { id: 'q', name: 'q', layout: Array<string>(6).fill('......'), specials: [{ at: [4, 0], id: 'rubicon' }] };
-        const qq = playAll(quackQuad, quackQuad.createState({ map: qqmap }), [{ duck: 0, direction: 'E' }]);
+        const qqmap: MapDefinition = {
+            id: 'q',
+            name: 'q',
+            layout: Array<string>(6).fill('......'),
+            specials: [{ at: [4, 0], id: 'rubicon' }],
+        };
+        const qq = playAll(quackQuad, quackQuad.createState({ map: qqmap }), [
+            { duck: 0, direction: 'E' },
+        ]);
         expect(qq.ducks[0][0]).toEqual({ x: 4, y: 0 });
         expect(qq.turn).toBe(0);
     });

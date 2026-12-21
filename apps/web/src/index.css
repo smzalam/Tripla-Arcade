@@ -6,7 +6,6 @@
 @tailwind components;
 @tailwind utilities;
 
-
 @layer base {
     :root {
         --text: #1f1a00;
@@ -36,7 +35,7 @@
 
     .card-container {
         @apply absolute left-[17%] top-[7%] w-[85%] h-[85%] blur-[calc(var(--abs-offset))] transition-all duration-[0.3s] ease-[ease-out];
-        transform: rotateY(calc(var(--offset) * 50deg)) scaleY(calc(1 + var(--abs-offset) * -0.4)) translateZ(calc(var(--abs-offset) * -30rem)) translateX(calc(var(--direction) * -5rem));
+        transform: rotateY(calc(var(--offset) * 50deg)) scaleY(calc(1 + var(--abs-offset) * -0.4))
+            translateZ(calc(var(--abs-offset) * -30rem)) translateX(calc(var(--direction) * -5rem));
     }
-
 }

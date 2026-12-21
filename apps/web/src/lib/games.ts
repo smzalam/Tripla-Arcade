@@ -19,7 +19,10 @@ export const GAME_INFO: Record<GameType, GameInfo> = {
         image: IMAGES.ttt,
         pieces: { 0: 'X', 1: 'O' },
         tagline: 'Three in a row, on a different board every day.',
-        rules: ['Take turns placing your piece on an empty cell.', 'Get three in a row (any direction) to win.'],
+        rules: [
+            'Take turns placing your piece on an empty cell.',
+            'Get three in a row (any direction) to win.',
+        ],
     },
     'ultimate-tic-tac-toe': {
         name: 'Ultimate Tic Tac Toe',

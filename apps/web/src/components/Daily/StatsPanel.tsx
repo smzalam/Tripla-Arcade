@@ -8,7 +8,8 @@ interface StatsPanelProps {
 
 /** Wordle-style stats: four tiles, then how many days were won on each attempt. */
 function StatsPanel({ stats, highlight = null }: StatsPanelProps) {
-    const winPercent = stats.daysPlayed === 0 ? 0 : Math.round((stats.daysWon / stats.daysPlayed) * 100);
+    const winPercent =
+        stats.daysPlayed === 0 ? 0 : Math.round((stats.daysWon / stats.daysPlayed) * 100);
     const tiles = [
         { label: 'Played', value: stats.daysPlayed },
         { label: 'Win %', value: winPercent },

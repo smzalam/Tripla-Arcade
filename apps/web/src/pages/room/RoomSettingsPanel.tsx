@@ -1,5 +1,10 @@
 import { practiceMaps } from '@tripla/engine';
-import { type RoomSettings, type RoomView, TURN_TIMER_CHOICES, type TurnSeconds } from '@tripla/protocol';
+import {
+    type RoomSettings,
+    type RoomView,
+    TURN_TIMER_CHOICES,
+    type TurnSeconds,
+} from '@tripla/protocol';
 import { useState } from 'react';
 import { useRoom } from '../../context/RoomContext';
 import { errorMessage } from '../../lib/errors';
@@ -35,7 +40,9 @@ function RoomSettingsPanel({ room }: { room: RoomView }) {
                             onChange={(e) =>
                                 void change({
                                     ...room.settings,
-                                    turnSeconds: (e.target.value === 'null' ? null : Number(e.target.value)) as TurnSeconds,
+                                    turnSeconds: (e.target.value === 'null'
+                                        ? null
+                                        : Number(e.target.value)) as TurnSeconds,
                                 })
                             }
                         >
@@ -53,7 +60,9 @@ function RoomSettingsPanel({ room }: { room: RoomView }) {
                         <select
                             className="rounded-md bg-primary px-3 py-1 text-text"
                             value={room.settings.mapId ?? ''}
-                            onChange={(e) => void change({ ...room.settings, mapId: e.target.value || null })}
+                            onChange={(e) =>
+                                void change({ ...room.settings, mapId: e.target.value || null })
+                            }
                         >
                             {maps.map((m, i) => (
                                 <option key={m.id} value={i === 0 ? '' : m.id}>
@@ -65,7 +74,10 @@ function RoomSettingsPanel({ room }: { room: RoomView }) {
                 )}
             </div>
             {!realTime && (
-                <p className="text-base">With a timer, a random move is made for you when time runs out; 3 in a row and you forfeit.</p>
+                <p className="text-base">
+                    With a timer, a random move is made for you when time runs out; 3 in a row and
+                    you forfeit.
+                </p>
             )}
             {error && <p className="text-red-700">{error}</p>}
         </div>

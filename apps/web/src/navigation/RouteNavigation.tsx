@@ -8,7 +8,10 @@ import Profile from '../pages/Profile';
 /** Shows the section picked in the menu. */
 function Navigation({ isActive }: { isActive: string }) {
     return (
-        <motion.div layout className={classNames({ hidden: isActive === '/' }, { grid: isActive !== '/' })}>
+        <motion.div
+            layout
+            className={classNames({ hidden: isActive === '/' }, { grid: isActive !== '/' })}
+        >
             <AnimatePresence>
                 {isActive === '/guide' && <Guide key="guide" />}
                 {isActive === '/choose_games' && <ChooseGame key="chooseGame" />}

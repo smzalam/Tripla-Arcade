@@ -4,7 +4,10 @@ import { CONNECT_4, connect4 } from './games/connect4/connect4';
 import { QUACK_QUAD, quackQuad } from './games/quackQuad/quackQuad';
 import { QUILL_THRILL, quillThrill } from './games/quillThrill/quillThrill';
 import { TIC_TAC_TOE, ticTacToe } from './games/ticTacToe/ticTacToe';
-import { ULTIMATE_TIC_TAC_TOE, ultimateTicTacToe } from './games/ultimateTicTacToe/ultimateTicTacToe';
+import {
+    ULTIMATE_TIC_TAC_TOE,
+    ultimateTicTacToe,
+} from './games/ultimateTicTacToe/ultimateTicTacToe';
 
 export const GAMES = {
     // Keys must be literals (not ticTacToe.type, which is just `string`) so GameType is a union of names.
@@ -31,7 +34,9 @@ export type StateOf<T extends GameType> = ReturnType<DefinitionOf<T>['createStat
 export type MoveOf<T extends GameType> = Parameters<DefinitionOf<T>['applyMove']>[1];
 
 /** The config type of a given game (map, win rule, ...). */
-export type ConfigOf<T extends GameType> = NonNullable<Parameters<DefinitionOf<T>['createState']>[0]>;
+export type ConfigOf<T extends GameType> = NonNullable<
+    Parameters<DefinitionOf<T>['createState']>[0]
+>;
 
 /** The state of any game: what the server stores and sends without caring which game it is. */
 export type AnyGameState = StateOf<GameType> & Pick<BaseGameState, 'powerUp'>;

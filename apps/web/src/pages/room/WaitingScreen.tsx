@@ -36,7 +36,13 @@ const WaitingScreen = ({ room }: { room: RoomView }) => {
             <motion.div
                 initial={{ opacity: 0, x: '-100%' }}
                 animate={{ opacity: 1, x: '0%' }}
-                transition={{ delay: 0.5, duration: 0.5, type: 'spring', bounce: 0.45, stiffness: 50 }}
+                transition={{
+                    delay: 0.5,
+                    duration: 0.5,
+                    type: 'spring',
+                    bounce: 0.45,
+                    stiffness: 50,
+                }}
                 className="bg-accent text-primary max-w-full px-6 sm:px-10 py-6 sm:py-8 rounded-lg place-self-center flex flex-row flex-wrap gap-4 sm:gap-10 justify-center items-center"
             >
                 <div className="text-4xl rounded-lg">Room Code:</div>
@@ -58,7 +64,9 @@ const WaitingScreen = ({ room }: { room: RoomView }) => {
                 className="text-background text-center"
             >
                 <p className="text-4xl sm:text-6xl">Waiting for an opponent to join...</p>
-                <p className="text-2xl mt-4">Send them the room code. They choose Join! and enter it.</p>
+                <p className="text-2xl mt-4">
+                    Send them the room code. They choose Join! and enter it.
+                </p>
             </motion.div>
             <motion.button
                 initial={{ opacity: 0, y: '100%' }}
@@ -67,7 +75,11 @@ const WaitingScreen = ({ room }: { room: RoomView }) => {
                 className="hover:bg-primary active:bg-black px-8 py-2 rounded-lg flex flex-row justify-center place-items-center gap-4 text-primary hover:text-text font-bold text-3xl"
                 onClick={() => void leaveRoom()}
             >
-                <img src={IMAGES.backIcon} alt="" className="max-w-iconSize grid justify-self-center place-self-center" />
+                <img
+                    src={IMAGES.backIcon}
+                    alt=""
+                    className="max-w-iconSize grid justify-self-center place-self-center"
+                />
                 Exit
             </motion.button>
         </motion.div>

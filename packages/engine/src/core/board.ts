@@ -109,7 +109,8 @@ export const buildBoard = (map: MapDefinition): Board => {
     const walls: Partial<Record<EdgeKey, true>> = {};
     for (const [a, b] of map.walls ?? []) {
         if (!exists(a) || !exists(b)) fail(`wall ${a}–${b} touches a cell that does not exist`);
-        if (!areNeighbours(coord(...a), coord(...b))) fail(`wall ${a}–${b} is not between neighbours`);
+        if (!areNeighbours(coord(...a), coord(...b)))
+            fail(`wall ${a}–${b} is not between neighbours`);
         walls[edgeKey(coord(...a), coord(...b))] = true;
     }
 

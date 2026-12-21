@@ -20,7 +20,13 @@ import { winningCellsOf } from './winningCells';
 const NO_LABELS = { 0: '', 1: '' } as const; // claims are shown by colour alone
 
 /** Pick one of your ducks, then click one of its highlighted landing cells. */
-function QuackQuadView({ state, seat, connected, onMove, targeting }: GameViewProps<QuackQuadState>) {
+function QuackQuadView({
+    state,
+    seat,
+    connected,
+    onMove,
+    targeting,
+}: GameViewProps<QuackQuadState>) {
     const [selected, setSelected] = useState<0 | 1 | null>(null);
     const myTurn = connected && state.result.status === 'playing' && state.turn === seat;
     const duck = myTurn && selected !== null ? selected : null;
@@ -72,12 +78,15 @@ function QuackQuadView({ state, seat, connected, onMove, targeting }: GameViewPr
                     You: {claimsOf(state.board, seat)} cells, {movesLeft(seat)} moves left
                 </span>
                 <span>
-                    Them: {claimsOf(state.board, otherSeat(seat))} cells, {movesLeft(otherSeat(seat))} moves left
+                    Them: {claimsOf(state.board, otherSeat(seat))} cells,{' '}
+                    {movesLeft(otherSeat(seat))} moves left
                 </span>
             </div>
             {myTurn && (
                 <p className="text-lg text-accent">
-                    {duck === null ? 'Pick one of your ducks.' : 'Now pick where it glides to (or the other duck).'}
+                    {duck === null
+                        ? 'Pick one of your ducks.'
+                        : 'Now pick where it glides to (or the other duck).'}
                 </p>
             )}
             <Board
@@ -106,7 +115,8 @@ function QuackQuadView({ state, seat, connected, onMove, targeting }: GameViewPr
                     const d = duckAt(at);
                     const parts = [];
                     if (d) parts.push(d.owner === seat ? 'your duck' : "opponent's duck");
-                    if (cell.piece !== null) parts.push(cell.piece === seat ? 'claimed by you' : 'claimed by opponent');
+                    if (cell.piece !== null)
+                        parts.push(cell.piece === seat ? 'claimed by you' : 'claimed by opponent');
                     if (targets.has(toKey(at))) parts.push('glide here');
                     return parts.length ? `, ${parts.join(', ')}` : '';
                 }}

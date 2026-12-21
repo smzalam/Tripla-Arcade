@@ -1,4 +1,11 @@
-import { type Board, type MapDefinition, buildBoard, getCell, isBlocked, setPiece } from '../../core/board';
+import {
+    type Board,
+    type MapDefinition,
+    buildBoard,
+    getCell,
+    isBlocked,
+    setPiece,
+} from '../../core/board';
 import type { Coord } from '../../core/coords';
 import { type GameDefinition, type GameResult, type Seat, otherSeat } from '../../core/game';
 import type { LineWinRule } from '../../core/lines';
@@ -87,7 +94,12 @@ export const connect4: GameDefinition<Connect4State, Connect4Move, Connect4Confi
         if (seat !== state.turn) return { ok: false, error: 'not_your_turn' };
 
         const column = move?.column;
-        if (!Number.isInteger(column) || column < 0 || column >= state.board.width || !topOf(state.board, column)) {
+        if (
+            !Number.isInteger(column) ||
+            column < 0 ||
+            column >= state.board.width ||
+            !topOf(state.board, column)
+        ) {
             return { ok: false, error: 'invalid_cell' };
         }
         const at = dropTarget(state.board, column);

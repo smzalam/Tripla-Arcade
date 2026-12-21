@@ -29,7 +29,7 @@ Tests sit next to the code they test (`*.test.ts`). Run them with `pnpm test` (o
 
 - **Coordinates:** `x` is the column (0 = left), `y` is the row (0 = top).
 - **Maps** are written as text: `'.'` is a cell, `'_'` is no cell (void), which is how non-square boards are made.
-  Walls sit *between* two neighbouring cells (diagonal neighbours too), never on a cell.
+  Walls sit _between_ two neighbouring cells (diagonal neighbours too), never on a cell.
 - **Seats, not players:** the engine knows seat `0` (moves first) and seat `1`. The server decides which real player sits where.
 - **State is never changed in place.** `applyMove` returns `{ ok: true, state }` with a new state, or `{ ok: false, error }`,
   where `error` is `'game_over' | 'not_your_turn' | 'invalid_cell' | 'occupied'`, ready to send back to the client.

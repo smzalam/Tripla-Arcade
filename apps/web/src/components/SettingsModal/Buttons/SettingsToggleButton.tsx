@@ -21,7 +21,13 @@ const SettingsToggleButton = ({
 
     return (
         <div className="flex justify-around pr-10">
-            <div className={classnames('grow flex items-center justify-center', margin_top, margin_bottom)}>
+            <div
+                className={classnames(
+                    'grow flex items-center justify-center',
+                    margin_top,
+                    margin_bottom,
+                )}
+            >
                 <p>{settingName}</p>
             </div>
             <button
@@ -40,9 +46,12 @@ const SettingsToggleButton = ({
                 )}
             >
                 <span
-                    className={classnames('h-8 w-10 bg-black transition-all duration-50 shadow-lg', {
-                        'ml-32': isSelected,
-                    })}
+                    className={classnames(
+                        'h-8 w-10 bg-black transition-all duration-50 shadow-lg',
+                        {
+                            'ml-32': isSelected,
+                        },
+                    )}
                 />
             </button>
         </div>

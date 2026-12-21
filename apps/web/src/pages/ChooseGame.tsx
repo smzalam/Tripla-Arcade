@@ -15,7 +15,8 @@ import { GAME_INFO } from '../lib/games';
 import { formatDuration, formatPuzzleDate, msUntilLocalMidnight } from '../lib/time';
 import JoinGame from './JoinGame';
 
-const BUTTON = 'rounded-lg px-6 py-3 text-xl font-bold disabled:cursor-wait disabled:opacity-60 transition-transform hover:scale-105';
+const BUTTON =
+    'rounded-lg px-6 py-3 text-xl font-bold disabled:cursor-wait disabled:opacity-60 transition-transform hover:scale-105';
 
 /** Today's puzzle first; then practice games (any game, standard rules, never counts); then past days. */
 function ChooseGame() {
@@ -51,7 +52,11 @@ function ChooseGame() {
                 {mode === 'join' ? (
                     <JoinGame key="joinGame" onBack={() => setMode('choose')} />
                 ) : (
-                    <motion.div key="choose" exit={{ opacity: 0 }} className="flex flex-col gap-10 max-w-5xl">
+                    <motion.div
+                        key="choose"
+                        exit={{ opacity: 0 }}
+                        className="flex flex-col gap-10 max-w-5xl"
+                    >
                         {daily ? (
                             <Today
                                 daily={daily}
@@ -64,7 +69,10 @@ function ChooseGame() {
                                 {loadError ?? "Loading today's puzzle..."}
                             </p>
                         )}
-                        <Practice busy={busy} onPlay={(gameType) => void play({ mode: 'practice', gameType })} />
+                        <Practice
+                            busy={busy}
+                            onPlay={(gameType) => void play({ mode: 'practice', gameType })}
+                        />
                         {daily && <History daily={daily} />}
                     </motion.div>
                 )}
@@ -92,7 +100,10 @@ function Today({
     const now = useNow(dayOver);
 
     return (
-        <section aria-labelledby="today-heading" className="rounded-2xl bg-gradient-to-r from-primary to-secondary p-5 sm:p-8">
+        <section
+            aria-labelledby="today-heading"
+            className="rounded-2xl bg-gradient-to-r from-primary to-secondary p-5 sm:p-8"
+        >
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id="today-heading" className="text-2xl sm:text-3xl font-bold">
                     Tripla #{puzzle.number} · {formatPuzzleDate(puzzle.date)}
@@ -103,11 +114,16 @@ function Today({
             </div>
 
             <div className="mt-4 flex flex-col sm:flex-row gap-6">
-                <img src={game.image} alt="" className="h-28 w-28 sm:h-36 sm:w-36 rounded-xl bg-black/20 object-contain p-2" />
+                <img
+                    src={game.image}
+                    alt=""
+                    className="h-28 w-28 sm:h-36 sm:w-36 rounded-xl bg-black/20 object-contain p-2"
+                />
                 <div className="flex flex-col gap-2">
                     <h3 className="text-4xl font-bold">{game.name}</h3>
                     <p className="text-xl">
-                        {puzzle.game.gameType === 'quill-thrill' ? 'Passage' : 'Map'}: <strong>{puzzle.name}</strong>
+                        {puzzle.game.gameType === 'quill-thrill' ? 'Passage' : 'Map'}:{' '}
+                        <strong>{puzzle.name}</strong>
                     </p>
                     <p className="text-xl">{puzzle.rules}</p>
                     <Attempts used={progress.attemptsUsed} won={progress.wonAtAttempt} />
@@ -122,29 +138,50 @@ function Today({
                             {progress.winMs !== null && <> in {formatDuration(progress.winMs)}</>}.
                         </p>
                     ) : (
-                        <p>You&apos;ve used all {MAX_ATTEMPTS} attempts today. Your streak starts again tomorrow.</p>
+                        <p>
+                            You&apos;ve used all {MAX_ATTEMPTS} attempts today. Your streak starts
+                            again tomorrow.
+                        </p>
                     )}
                     <p className="mt-1">
-                        Next puzzle in {formatDuration(msUntilLocalMidnight(now))}. You can still practise below.
+                        Next puzzle in {formatDuration(msUntilLocalMidnight(now))}. You can still
+                        practise below.
                     </p>
                     <div className="mt-4 flex flex-wrap gap-3">
-                        <button className={classNames(BUTTON, 'bg-accent text-black')} onClick={() => setStats(true)}>
+                        <button
+                            className={classNames(BUTTON, 'bg-accent text-black')}
+                            onClick={() => setStats(true)}
+                        >
                             Stats
                         </button>
-                        <button className={classNames(BUTTON, 'bg-background')} onClick={() => setIsActive('/leaderboard')}>
+                        <button
+                            className={classNames(BUTTON, 'bg-background')}
+                            onClick={() => setIsActive('/leaderboard')}
+                        >
                             Leaderboard
                         </button>
                     </div>
                 </div>
             ) : (
                 <div className="mt-6 flex flex-wrap gap-3">
-                    <button className={classNames(BUTTON, 'bg-accent text-black')} onClick={onPlay} disabled={busy}>
+                    <button
+                        className={classNames(BUTTON, 'bg-accent text-black')}
+                        onClick={onPlay}
+                        disabled={busy}
+                    >
                         Play today&apos;s puzzle
                     </button>
-                    <button className={classNames(BUTTON, 'bg-background')} onClick={onJoin} disabled={busy}>
+                    <button
+                        className={classNames(BUTTON, 'bg-background')}
+                        onClick={onJoin}
+                        disabled={busy}
+                    >
                         Join a friend
                     </button>
-                    <button className={classNames(BUTTON, 'bg-background')} onClick={() => setDetails(true)}>
+                    <button
+                        className={classNames(BUTTON, 'bg-background')}
+                        onClick={() => setDetails(true)}
+                    >
                         Details
                     </button>
                 </div>
@@ -202,19 +239,31 @@ function Practice({ busy, onPlay }: { busy: boolean; onPlay: (gameType: GameType
             <h2 id="practice-heading" className="text-3xl font-bold">
                 Practice
             </h2>
-            <p className="text-lg opacity-80">Any game, classic rules, with a friend. These never count towards your day.</p>
+            <p className="text-lg opacity-80">
+                Any game, classic rules, with a friend. These never count towards your day.
+            </p>
             <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {GAME_TYPES.map((gameType) => {
                     const game = GAME_INFO[gameType];
                     return (
-                        <li key={gameType} className="flex flex-col gap-3 rounded-xl bg-secondary/70 p-4">
+                        <li
+                            key={gameType}
+                            className="flex flex-col gap-3 rounded-xl bg-secondary/70 p-4"
+                        >
                             <div className="flex items-center gap-3">
-                                <img src={game.image} alt="" className="h-14 w-14 rounded-lg bg-black/20 object-contain p-1" />
+                                <img
+                                    src={game.image}
+                                    alt=""
+                                    className="h-14 w-14 rounded-lg bg-black/20 object-contain p-1"
+                                />
                                 <h3 className="text-2xl font-bold">{game.name}</h3>
                             </div>
                             <p className="grow">{game.tagline}</p>
                             <button
-                                className={classNames(BUTTON, 'self-start border-2 border-accent bg-transparent text-lg py-2 hover:bg-accent hover:text-black')}
+                                className={classNames(
+                                    BUTTON,
+                                    'self-start border-2 border-accent bg-transparent text-lg py-2 hover:bg-accent hover:text-black',
+                                )}
                                 onClick={() => onPlay(gameType)}
                                 disabled={busy}
                                 aria-label={`Practise ${game.name}`}
@@ -246,11 +295,20 @@ function History({ daily }: { daily: DailyResponse }) {
                               ? `Won on attempt ${p.wonAtAttempt}${p.winMs !== null ? ` (${formatDuration(p.winMs)})` : ''}`
                               : `Not won (${p.attemptsUsed} of ${MAX_ATTEMPTS} attempts)`;
                     return (
-                        <li key={day.date} className="flex flex-wrap justify-between gap-2 py-2 text-lg">
+                        <li
+                            key={day.date}
+                            className="flex flex-wrap justify-between gap-2 py-2 text-lg"
+                        >
                             <span>
-                                #{day.number} · {formatPuzzleDate(day.date)} · {GAME_INFO[day.gameType].name}, {day.name}
+                                #{day.number} · {formatPuzzleDate(day.date)} ·{' '}
+                                {GAME_INFO[day.gameType].name}, {day.name}
                             </span>
-                            <span className={classNames({ 'text-accent': p?.wonAtAttempt != null, 'opacity-70': p === null })}>
+                            <span
+                                className={classNames({
+                                    'text-accent': p?.wonAtAttempt != null,
+                                    'opacity-70': p === null,
+                                })}
+                            >
                                 {result}
                             </span>
                         </li>

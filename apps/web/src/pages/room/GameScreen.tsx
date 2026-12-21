@@ -26,7 +26,8 @@ function GameScreen({ room }: { room: RoomView }) {
     const me = room.players.find((p) => p.userId === user?.userId);
     const opponent = room.players.find((p) => p.userId !== user?.userId);
 
-    const opponentAway = opponent !== undefined && !opponent.connected && opponent.reconnectBy !== null;
+    const opponentAway =
+        opponent !== undefined && !opponent.connected && opponent.reconnectBy !== null;
     const now = useNow(opponentAway);
 
     const play = useCallback(
@@ -87,7 +88,13 @@ function GameScreen({ room }: { room: RoomView }) {
                 <motion.div
                     initial={{ x: '-100vw' }}
                     animate={{ x: '0%' }}
-                    transition={{ delay: 1, duration: 1, type: 'spring', stiffness: 80, bounce: 0.6 }}
+                    transition={{
+                        delay: 1,
+                        duration: 1,
+                        type: 'spring',
+                        stiffness: 80,
+                        bounce: 0.6,
+                    }}
                     className="flex flex-row justify-center"
                 >
                     <ExitButton onClick={leave} />
@@ -102,12 +109,18 @@ function GameScreen({ room }: { room: RoomView }) {
                             <div
                                 key={player.userId}
                                 className={classNames('rounded-lg px-4 py-2 border-2', {
-                                    'border-accent': !realTime && room.status === 'playing' && game.turn === player.seat,
-                                    'border-transparent': realTime || !(room.status === 'playing' && game.turn === player.seat),
+                                    'border-accent':
+                                        !realTime &&
+                                        room.status === 'playing' &&
+                                        game.turn === player.seat,
+                                    'border-transparent':
+                                        realTime ||
+                                        !(room.status === 'playing' && game.turn === player.seat),
                                     'opacity-50': !player.connected,
                                 })}
                             >
-                                <span className="font-bold">{info.pieces[player.seat]}</span> {player.nickname}
+                                <span className="font-bold">{info.pieces[player.seat]}</span>{' '}
+                                {player.nickname}
                                 {player === me && <span className="text-accent"> (you)</span>}
                             </div>
                         ) : null,
@@ -125,7 +138,8 @@ function GameScreen({ room }: { room: RoomView }) {
                 )}
                 {opponentAway && room.status === 'playing' && (
                     <div className="text-xl text-accent">
-                        {opponentName} lost connection. Waiting {secondsLeft}s for them to come back...
+                        {opponentName} lost connection. Waiting {secondsLeft}s for them to come
+                        back...
                     </div>
                 )}
 
@@ -169,14 +183,20 @@ function GameScreen({ room }: { room: RoomView }) {
                         animate={{ x: '0%' }}
                         transition={{ duration: 1, type: 'spring', stiffness: 80, bounce: 0.6 }}
                     >
-                        <RematchControls me={me} opponent={opponent} onRematch={() => void askRematch()} />
+                        <RematchControls
+                            me={me}
+                            opponent={opponent}
+                            onRematch={() => void askRematch()}
+                        />
                     </motion.div>
                 )}
             </div>
 
             <Modal openModal={confirmLeave} closeModal={() => setConfirmLeave(false)}>
                 <div className="p-10 text-text flex flex-col gap-6">
-                    <p className="text-2xl">Leave now? The game is still going, so you&apos;ll forfeit it.</p>
+                    <p className="text-2xl">
+                        Leave now? The game is still going, so you&apos;ll forfeit it.
+                    </p>
                     <div className="flex gap-4">
                         <button
                             className="bg-accent text-black rounded-md px-6 py-2 text-xl"
@@ -187,7 +207,10 @@ function GameScreen({ room }: { room: RoomView }) {
                         >
                             Leave and forfeit
                         </button>
-                        <button className="bg-secondary rounded-md px-6 py-2 text-xl" onClick={() => setConfirmLeave(false)}>
+                        <button
+                            className="bg-secondary rounded-md px-6 py-2 text-xl"
+                            onClick={() => setConfirmLeave(false)}
+                        >
                             Keep playing
                         </button>
                     </div>
@@ -206,8 +229,10 @@ function RematchControls({
     opponent: PlayerView | undefined;
     onRematch: () => void;
 }) {
-    if (!opponent) return <p className="text-2xl">Your opponent has left. Leave to start a new game.</p>;
-    if (me.wantsRematch) return <p className="text-2xl">Waiting for {opponent.nickname} to accept the rematch...</p>;
+    if (!opponent)
+        return <p className="text-2xl">Your opponent has left. Leave to start a new game.</p>;
+    if (me.wantsRematch)
+        return <p className="text-2xl">Waiting for {opponent.nickname} to accept the rematch...</p>;
     return (
         <button
             onClick={onRematch}
@@ -219,11 +244,17 @@ function RematchControls({
 }
 
 /** The one-line summary above the board. */
-function statusText(room: RoomView, me: PlayerView, opponentName: string, realTime: boolean): string {
+function statusText(
+    room: RoomView,
+    me: PlayerView,
+    opponentName: string,
+    realTime: boolean,
+): string {
     const result = room.game?.result;
     if (!result) return '';
     if (result.status === 'playing' && realTime) return 'Race!';
-    if (result.status === 'playing') return room.game?.turn === me.seat ? 'Your turn' : `${opponentName}'s turn`;
+    if (result.status === 'playing')
+        return room.game?.turn === me.seat ? 'Your turn' : `${opponentName}'s turn`;
     if (result.status === 'draw') return "It's a draw!";
     if (result.winner === me.seat) {
         return room.forfeitedBy !== null ? 'Your opponent left the game, so you win!' : 'You won!';

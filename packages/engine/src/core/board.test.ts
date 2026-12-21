@@ -49,8 +49,14 @@ describe('buildBoard', () => {
             name: 'Walled',
             layout: ['..', '..'],
             walls: [
-                [[0, 0], [1, 0]],
-                [[1, 1], [0, 0]], // diagonal, written "backwards"
+                [
+                    [0, 0],
+                    [1, 0],
+                ],
+                [
+                    [1, 1],
+                    [0, 0],
+                ], // diagonal, written "backwards"
             ],
         });
         expect(isBlocked(board, { x: 0, y: 0 }, { x: 1, y: 0 })).toBe(true);
@@ -80,9 +86,29 @@ describe('buildBoard', () => {
         it('with unknown characters', () =>
             expect(build({ layout: ['.#', '..'] })).toThrow(/unknown character "#"/));
         it('with a wall touching a void cell', () =>
-            expect(build({ layout: ['._'], walls: [[[0, 0], [1, 0]]] })).toThrow(/does not exist/));
+            expect(
+                build({
+                    layout: ['._'],
+                    walls: [
+                        [
+                            [0, 0],
+                            [1, 0],
+                        ],
+                    ],
+                }),
+            ).toThrow(/does not exist/));
         it('with a wall between cells that do not touch', () =>
-            expect(build({ layout: ['...'], walls: [[[0, 0], [2, 0]]] })).toThrow(/not between neighbours/));
+            expect(
+                build({
+                    layout: ['...'],
+                    walls: [
+                        [
+                            [0, 0],
+                            [2, 0],
+                        ],
+                    ],
+                }),
+            ).toThrow(/not between neighbours/));
         it('with a special off the map', () =>
             expect(build({ specials: [{ at: [5, 5], id: 'x' }] })).toThrow(/not on a cell/));
     });
@@ -125,15 +151,27 @@ describe('neighbours', () => {
     const centre = { x: 1, y: 1 };
 
     it('includes all 8 around the centre of an open 3×3', () => {
-        expect(neighbours(drawBoard(['...', '...', '...']), centre, ALL_DIRECTIONS)).toHaveLength(8);
+        expect(neighbours(drawBoard(['...', '...', '...']), centre, ALL_DIRECTIONS)).toHaveLength(
+            8,
+        );
     });
 
     it('only includes the 4 orthogonal ones when asked', () => {
-        expect(neighbours(drawBoard(['...', '...', '...']), centre, ORTHOGONAL_DIRECTIONS)).toHaveLength(4);
+        expect(
+            neighbours(drawBoard(['...', '...', '...']), centre, ORTHOGONAL_DIRECTIONS),
+        ).toHaveLength(4);
     });
 
     it('skips void cells, cells off the map, and cells behind a wall', () => {
-        const board = drawBoard(['_..', '...', '...'], [[[1, 1], [2, 1]]]);
+        const board = drawBoard(
+            ['_..', '...', '...'],
+            [
+                [
+                    [1, 1],
+                    [2, 1],
+                ],
+            ],
+        );
         const result = neighbours(board, centre, ALL_DIRECTIONS);
         expect(result).toHaveLength(6); // 8 minus the void (0,0) minus the walled-off (2,1)
         expect(result).not.toContainEqual({ x: 0, y: 0 });

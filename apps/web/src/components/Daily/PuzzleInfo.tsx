@@ -15,14 +15,21 @@ export function PuzzlePreview({ puzzle }: { puzzle: DailyPuzzle }) {
         <div className="pointer-events-none" aria-hidden>
             <Board
                 board={state.board}
-                pieces={state.gameType === 'tic-tac-toe' ? GAME_INFO['tic-tac-toe'].pieces : { 0: '', 1: '' }}
+                pieces={
+                    state.gameType === 'tic-tac-toe'
+                        ? GAME_INFO['tic-tac-toe'].pieces
+                        : { 0: '', 1: '' }
+                }
                 playableCells={NOTHING}
                 winningCells={NOTHING}
                 overlay={
                     ducks
                         ? (at) =>
                               [...ducks[0], ...ducks[1]].some((d) => sameCoord(d, at)) ? (
-                                  <span className="absolute inset-1 flex items-center justify-center text-2xl" aria-hidden>
+                                  <span
+                                      className="absolute inset-1 flex items-center justify-center text-2xl"
+                                      aria-hidden
+                                  >
                                       🦆
                                   </span>
                               ) : null

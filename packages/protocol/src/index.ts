@@ -7,7 +7,15 @@
  *
  * Types and constants only: no runtime logic.
  */
-import type { AnyGameState, Coord, DailyPuzzle, GameType, MoveError, PuzzleDate, Seat } from '@tripla/engine';
+import type {
+    AnyGameState,
+    Coord,
+    DailyPuzzle,
+    GameType,
+    MoveError,
+    PuzzleDate,
+    Seat,
+} from '@tripla/engine';
 
 /* -------------------------------------------------------------------------- */
 /*                                  Identity                                  */
@@ -63,8 +71,7 @@ export type AuthErrorCode =
     | 'server_error';
 
 export type ApiResult<T> =
-    | { readonly ok: true; readonly data: T }
-    | { readonly ok: false; readonly error: AuthErrorCode };
+    { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: AuthErrorCode };
 
 /** connect_error message when the handshake has no valid session cookie: call /auth/session, then connect. */
 export const NOT_SIGNED_IN = 'not_signed_in';
@@ -171,8 +178,7 @@ export type ErrorCode =
     | 'server_error';
 
 export type AckResult<T = null> =
-    | { readonly ok: true; readonly data: T }
-    | { readonly ok: false; readonly error: ErrorCode };
+    { readonly ok: true; readonly data: T } | { readonly ok: false; readonly error: ErrorCode };
 
 /** Every client request gets exactly one reply through its acknowledgement callback. */
 export type Ack<T = null> = (result: AckResult<T>) => void;

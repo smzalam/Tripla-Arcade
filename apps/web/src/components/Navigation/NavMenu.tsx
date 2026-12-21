@@ -28,7 +28,12 @@ function NavMenu({ isActive, setIsActive }: NavMenuProps) {
                     className="max-md:flex-1"
                     initial={{ y: '-55vh' }}
                     animate={{ y: 0 }}
-                    transition={{ delay: (idx + 1) * 0.3, duration: 0.5, type: 'spring', stiffness: 70 }}
+                    transition={{
+                        delay: (idx + 1) * 0.3,
+                        duration: 0.5,
+                        type: 'spring',
+                        stiffness: 70,
+                    }}
                 >
                     <NavButtons
                         isActive={isActive}

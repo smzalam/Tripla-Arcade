@@ -1,4 +1,12 @@
-import { type Board, type MapDefinition, allCoords, buildBoard, getCell, isBlocked, setPiece } from '../../core/board';
+import {
+    type Board,
+    type MapDefinition,
+    allCoords,
+    buildBoard,
+    getCell,
+    isBlocked,
+    setPiece,
+} from '../../core/board';
 import { type Coord, DIRECTIONS, type DirectionName, sameCoord, step } from '../../core/coords';
 import { type GameDefinition, type GameResult, SEATS, type Seat, otherSeat } from '../../core/game';
 import type { LineWinRule } from '../../core/lines';
@@ -61,12 +69,21 @@ export const cornerStarts = (map: MapDefinition): QuackQuadStarts => {
     const w = map.layout[0]?.length ?? 0;
     const h = map.layout.length;
     return {
-        0: [{ x: 0, y: 0 }, { x: w - 1, y: h - 1 }],
-        1: [{ x: w - 1, y: 0 }, { x: 0, y: h - 1 }],
+        0: [
+            { x: 0, y: 0 },
+            { x: w - 1, y: h - 1 },
+        ],
+        1: [
+            { x: w - 1, y: 0 },
+            { x: 0, y: h - 1 },
+        ],
     };
 };
 
-const allDucks = (state: Pick<QuackQuadState, 'ducks'>): Coord[] => [...state.ducks[0], ...state.ducks[1]];
+const allDucks = (state: Pick<QuackQuadState, 'ducks'>): Coord[] => [
+    ...state.ducks[0],
+    ...state.ducks[1],
+];
 
 /**
  * Where a duck at `from` ends up gliding in `direction`: it keeps going until the next step
@@ -84,7 +101,9 @@ export const glideTarget = (
     for (;;) {
         const next = step(at, d);
         const blocked =
-            !getCell(state.board, next) || isBlocked(state.board, at, next) || ducks.some((c) => sameCoord(c, next));
+            !getCell(state.board, next) ||
+            isBlocked(state.board, at, next) ||
+            ducks.some((c) => sameCoord(c, next));
         if (blocked) return sameCoord(at, from) ? null : at;
         at = next;
     }
@@ -92,9 +111,9 @@ export const glideTarget = (
 
 const validMovesFor = (state: QuackQuadState, seat: Seat): QuackQuadMove[] =>
     ([0, 1] as const).flatMap((duck) =>
-        DIRECTION_NAMES.filter((direction) => glideTarget(state, state.ducks[seat][duck], direction) !== null).map(
-            (direction) => ({ duck, direction }),
-        ),
+        DIRECTION_NAMES.filter(
+            (direction) => glideTarget(state, state.ducks[seat][duck], direction) !== null,
+        ).map((direction) => ({ duck, direction })),
     );
 
 /** The 2×2 square of `seat`'s claims containing `at`, with no wall between any two of its cells, or null. */
@@ -113,7 +132,9 @@ export const findQuad = (board: Board, at: Coord, seat: Seat): Coord[] | null =>
             { x: at.x + ox + 1, y: at.y + oy + 1 },
         ];
         if (!square.every((c) => getCell(board, c)?.piece === seat)) continue;
-        const walled = square.some((a, i) => square.slice(i + 1).some((b) => isBlocked(board, a, b)));
+        const walled = square.some((a, i) =>
+            square.slice(i + 1).some((b) => isBlocked(board, a, b)),
+        );
         if (!walled) return square;
     }
     return null;
@@ -205,7 +226,10 @@ export const quackQuad: GameDefinition<QuackQuadState, QuackQuadMove, QuackQuadC
             ...state,
             board,
             ducks: seat === 0 ? { 0: mine, 1: state.ducks[1] } : { 0: state.ducks[0], 1: mine },
-            moves: seat === 0 ? { 0: state.moves[0] + 1, 1: state.moves[1] } : { 0: state.moves[0], 1: state.moves[1] + 1 },
+            moves:
+                seat === 0
+                    ? { 0: state.moves[0] + 1, 1: state.moves[1] }
+                    : { 0: state.moves[0], 1: state.moves[1] + 1 },
             history: [...state.history, { seat, from, to }],
         };
 
@@ -214,9 +238,11 @@ export const quackQuad: GameDefinition<QuackQuadState, QuackQuadMove, QuackQuadC
         if (win) return { ok: true, state: { ...moved, result: { status: 'won', ...win } } };
 
         // Next turn: the opponent if they can move (and have moves left); otherwise they pass.
-        const canPlay = (s: Seat) => moved.moves[s] < state.movesEach && validMovesFor(moved, s).length > 0;
+        const canPlay = (s: Seat) =>
+            moved.moves[s] < state.movesEach && validMovesFor(moved, s).length > 0;
         const opponent = otherSeat(seat);
-        if (special.extraTurn && canPlay(seat)) return { ok: true, state: { ...moved, turn: seat } };
+        if (special.extraTurn && canPlay(seat))
+            return { ok: true, state: { ...moved, turn: seat } };
         if (canPlay(opponent)) return { ok: true, state: { ...moved, turn: opponent } };
         if (canPlay(seat)) return { ok: true, state: { ...moved, turn: seat } };
         // Nobody can move (turn cap reached, or boxed in): decided on claimed cells.

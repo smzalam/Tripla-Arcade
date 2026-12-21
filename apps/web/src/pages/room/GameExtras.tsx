@@ -11,7 +11,12 @@ import {
     isSpecialId,
     sabotageTargets,
 } from '@tripla/engine';
-import { MAX_ATTEMPTS, MAX_TIMEOUTS_IN_A_ROW, type PlayerView, type RoomView } from '@tripla/protocol';
+import {
+    MAX_ATTEMPTS,
+    MAX_TIMEOUTS_IN_A_ROW,
+    type PlayerView,
+    type RoomView,
+} from '@tripla/protocol';
 import classNames from 'classnames';
 import { useNow } from '../../hooks/useNow';
 import { serverNow } from '../../lib/clock';
@@ -52,12 +57,17 @@ export function TurnTimer({ room, players }: { room: RoomView; players: readonly
     const timedOut = players.filter((p) => room.timeouts[p.seat] > 0);
     return (
         <div className="flex flex-col items-center gap-1" aria-live="off">
-            <div className={classNames('text-2xl font-bold tabular-nums', { 'text-red-300': seconds <= 5 })}>
+            <div
+                className={classNames('text-2xl font-bold tabular-nums', {
+                    'text-red-300': seconds <= 5,
+                })}
+            >
                 ⏱ {seconds}s
             </div>
             {timedOut.map((p) => (
                 <div key={p.userId} className="text-sm opacity-80">
-                    {p.nickname}: {room.timeouts[p.seat]} of {MAX_TIMEOUTS_IN_A_ROW} timeouts in a row
+                    {p.nickname}: {room.timeouts[p.seat]} of {MAX_TIMEOUTS_IN_A_ROW} timeouts in a
+                    row
                 </div>
             ))}
         </div>
@@ -93,7 +103,9 @@ export function PowerUpBar({
     if (aiming) {
         return (
             <div className="flex items-center gap-3 text-lg">
-                <span className="text-accent">Pick one of your opponent&apos;s pieces to remove.</span>
+                <span className="text-accent">
+                    Pick one of your opponent&apos;s pieces to remove.
+                </span>
                 <button className="rounded-md bg-black/40 px-3 py-1" onClick={onCancel}>
                     Cancel
                 </button>
@@ -147,7 +159,8 @@ export function SpecialsLegend({ game }: { game: AnyGameState }) {
 /** After a counted game: what it meant for your day. */
 export function DailyOutcome({ room, me }: { room: RoomView; me: PlayerView }) {
     const result = room.game?.result;
-    if (room.status !== 'finished' || !room.daily?.counts || !result || me.attempt === null) return null;
+    if (room.status !== 'finished' || !room.daily?.counts || !result || me.attempt === null)
+        return null;
     const won = result.status === 'won' && result.winner === me.seat;
     const left = MAX_ATTEMPTS - me.attempt;
     return (

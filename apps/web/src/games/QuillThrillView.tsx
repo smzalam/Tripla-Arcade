@@ -13,7 +13,15 @@ const matchingPrefix = (typed: string, text: string): number => {
 };
 
 /** A typing race: type the passage; a typo blocks you until you fix it. */
-function QuillThrillView({ state, seat, me, opponent, connected, serverNow, onMove }: GameViewProps<QuillThrillState>) {
+function QuillThrillView({
+    state,
+    seat,
+    me,
+    opponent,
+    connected,
+    serverNow,
+    onMove,
+}: GameViewProps<QuillThrillState>) {
     const text = state.passage.text;
     const playing = state.result.status === 'playing';
     useNow(playing, 200); // re-render a few times a second for the countdown and clock
@@ -45,7 +53,11 @@ function QuillThrillView({ state, seat, me, opponent, connected, serverNow, onMo
         const send = () => {
             const { correct: typed, mistakes: m, canType: ok, onMove: move } = latest.current;
             const report = { typed: Math.max(typed, sent.current.typed), mistakes: m };
-            if (!ok || (report.typed === sent.current.typed && report.mistakes === sent.current.mistakes)) return;
+            if (
+                !ok ||
+                (report.typed === sent.current.typed && report.mistakes === sent.current.mistakes)
+            )
+                return;
             sent.current = report;
             void move(report).then(setError);
         };
@@ -79,18 +91,37 @@ function QuillThrillView({ state, seat, me, opponent, connected, serverNow, onMo
                 {playing && started && <span aria-live="off">{secondsLeft}s left</span>}
             </div>
 
-            <Track label={`${me.nickname} (you)`} progress={myProgress} total={text.length} seat={seat} />
-            <Track label={opponent?.nickname ?? 'Opponent'} progress={state.progress[them]} total={text.length} seat={them} />
+            <Track
+                label={`${me.nickname} (you)`}
+                progress={myProgress}
+                total={text.length}
+                seat={seat}
+            />
+            <Track
+                label={opponent?.nickname ?? 'Opponent'}
+                progress={state.progress[them]}
+                total={text.length}
+                seat={them}
+            />
 
             {playing && !started ? (
                 <div className="text-center text-7xl font-bold text-accent" aria-live="assertive">
                     {secondsToStart}
                 </div>
             ) : (
-                <p className="font-mono text-lg sm:text-xl leading-relaxed rounded-lg bg-black/30 p-4" aria-label="Passage">
+                <p
+                    className="font-mono text-lg sm:text-xl leading-relaxed rounded-lg bg-black/30 p-4"
+                    aria-label="Passage"
+                >
                     <span className="text-green-400">{text.slice(0, correct)}</span>
                     {correct < text.length && (
-                        <span className={hasTypo ? 'bg-red-600 text-white' : 'underline decoration-accent decoration-4'}>
+                        <span
+                            className={
+                                hasTypo
+                                    ? 'bg-red-600 text-white'
+                                    : 'underline decoration-accent decoration-4'
+                            }
+                        >
                             {text[correct] === ' ' && hasTypo ? '␣' : text[correct]}
                         </span>
                     )}
@@ -111,7 +142,13 @@ function QuillThrillView({ state, seat, me, opponent, connected, serverNow, onMo
                 autoCapitalize="off"
                 spellCheck={false}
                 className={`rounded-lg p-3 font-mono text-xl text-black outline-none border-4 ${hasTypo ? 'border-red-500 bg-red-100' : 'border-transparent bg-white'}`}
-                placeholder={started ? (iFinished ? 'Done! Waiting for the result...' : 'Start typing...') : 'Get ready...'}
+                placeholder={
+                    started
+                        ? iFinished
+                            ? 'Done! Waiting for the result...'
+                            : 'Start typing...'
+                        : 'Get ready...'
+                }
             />
             {hasTypo && <p className="text-red-300">Typo! Delete it to carry on.</p>}
             {error && <p className="text-red-300">{error}</p>}
@@ -122,9 +159,16 @@ function QuillThrillView({ state, seat, me, opponent, connected, serverNow, onMo
                         const ms = (state.finishedAt[s] ?? state.endsAt) - state.startsAt;
                         return (
                             <div key={s} className="rounded-lg bg-black/30 p-3">
-                                <div className="font-bold">{s === seat ? 'You' : (opponent?.nickname ?? 'Opponent')}</div>
+                                <div className="font-bold">
+                                    {s === seat ? 'You' : (opponent?.nickname ?? 'Opponent')}
+                                </div>
                                 <div>{Math.round(wpmOf(state.progress[s], ms))} WPM</div>
-                                <div>{Math.round(accuracyOf(state.progress[s], state.mistakes[s]) * 100)}% accuracy</div>
+                                <div>
+                                    {Math.round(
+                                        accuracyOf(state.progress[s], state.mistakes[s]) * 100,
+                                    )}
+                                    % accuracy
+                                </div>
                             </div>
                         );
                     })}
@@ -134,7 +178,17 @@ function QuillThrillView({ state, seat, me, opponent, connected, serverNow, onMo
     );
 }
 
-function Track({ label, progress, total, seat }: { label: string; progress: number; total: number; seat: Seat }) {
+function Track({
+    label,
+    progress,
+    total,
+    seat,
+}: {
+    label: string;
+    progress: number;
+    total: number;
+    seat: Seat;
+}) {
     const percent = total === 0 ? 0 : Math.round((progress / total) * 100);
     return (
         <div>

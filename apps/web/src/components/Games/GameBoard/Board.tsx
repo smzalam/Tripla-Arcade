@@ -37,7 +37,10 @@ interface BoardProps {
 
 const boardVariant = {
     hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { delay: 0.2, when: 'beforeChildren', staggerChildren: 0.02 } },
+    visible: {
+        opacity: 1,
+        transition: { delay: 0.2, when: 'beforeChildren', staggerChildren: 0.02 },
+    },
 };
 
 const cellVariant = {
@@ -50,8 +53,17 @@ const cellVariant = {
  * Every grid slot has the same size, so the wall overlay can use simple grid coordinates.
  */
 function Board(props: BoardProps) {
-    const { board, pieces, playableCells, winningCells, targetCells, overlay, describe, dropAnimation, onCellClick } =
-        props;
+    const {
+        board,
+        pieces,
+        playableCells,
+        winningCells,
+        targetCells,
+        overlay,
+        describe,
+        dropAnimation,
+        onCellClick,
+    } = props;
     const cellSize = cellSizeFor(board);
 
     const slots = [];
@@ -60,7 +72,8 @@ function Board(props: BoardProps) {
             const at = { x, y };
             const key = toKey(at);
             const cell = getCell(board, at);
-            const label = cell?.piece === null || cell?.piece === undefined ? '' : pieces[cell.piece];
+            const label =
+                cell?.piece === null || cell?.piece === undefined ? '' : pieces[cell.piece];
             slots.push(
                 cell ? (
                     <motion.div key={key} variants={cellVariant} className="p-0.5 sm:p-1">
@@ -93,7 +106,12 @@ function Board(props: BoardProps) {
     }
 
     return (
-        <motion.div variants={boardVariant} initial="hidden" animate="visible" className="rounded-lg p-1 sm:p-3">
+        <motion.div
+            variants={boardVariant}
+            initial="hidden"
+            animate="visible"
+            className="rounded-lg p-1 sm:p-3"
+        >
             <div
                 role="grid"
                 aria-label={`Game board, ${board.width} by ${board.height}`}
@@ -120,7 +138,13 @@ function Walls({ board }: { board: EngineBoard }) {
         const midX = (a.x + b.x) / 2 + 0.5;
         const midY = (a.y + b.y) / 2 + 0.5;
         const half = dx !== 0 && dy !== 0 ? 0.18 : 0.5; // diagonal walls are drawn shorter
-        return { edge, x1: midX + dy * half, y1: midY - dx * half, x2: midX - dy * half, y2: midY + dx * half };
+        return {
+            edge,
+            x1: midX + dy * half,
+            y1: midY - dx * half,
+            x2: midX - dy * half,
+            y2: midY + dx * half,
+        };
     });
     if (walls.length === 0) return null;
 

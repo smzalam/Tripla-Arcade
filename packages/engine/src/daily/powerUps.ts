@@ -1,6 +1,12 @@
 import { type Board, allCoords, getCell, isBlocked, setPiece } from '../core/board';
 import { type Coord, sameCoord } from '../core/coords';
-import { type GameContext, type MoveOutcome, type PowerUpState, type Seat, otherSeat } from '../core/game';
+import {
+    type GameContext,
+    type MoveOutcome,
+    type PowerUpState,
+    type Seat,
+    otherSeat,
+} from '../core/game';
 import { smallBoardOf } from '../games/ultimateTicTacToe/ultimateTicTacToe';
 import { type AnyGameState, getGame } from '../registry';
 
@@ -53,7 +59,9 @@ export const sabotageTargets = (state: AnyGameState, seat: Seat): Coord[] => {
             return opponentPieces(state.board, seat);
         case 'ultimate-tic-tac-toe':
             // Only in small boards still being played.
-            return opponentPieces(state.board, seat).filter((c) => state.smallBoards[smallBoardOf(c)] === null);
+            return opponentPieces(state.board, seat).filter(
+                (c) => state.smallBoards[smallBoardOf(c)] === null,
+            );
         case 'connect-4':
             // Only pieces with nothing resting on them, so nothing is left floating.
             return opponentPieces(state.board, seat).filter((c) => {
@@ -64,17 +72,26 @@ export const sabotageTargets = (state: AnyGameState, seat: Seat): Coord[] => {
         case 'quack-quad': {
             // Claimed cells without a duck on them.
             const ducks = [...state.ducks[0], ...state.ducks[1]];
-            return opponentPieces(state.board, seat).filter((c) => !ducks.some((d) => sameCoord(d, c)));
+            return opponentPieces(state.board, seat).filter(
+                (c) => !ducks.some((d) => sameCoord(d, c)),
+            );
         }
         case 'quill-thrill':
             return [];
     }
 };
 
-const withPowerUp = <T extends AnyGameState>(state: T, powerUp: PowerUpState): T => ({ ...state, powerUp });
+const withPowerUp = <T extends AnyGameState>(state: T, powerUp: PowerUpState): T => ({
+    ...state,
+    powerUp,
+});
 
 /** Uses `seat`'s power-up (with a target cell for Sabotage). The turn stays with `seat`. */
-export const usePowerUp = (state: AnyGameState, seat: Seat, target?: Coord | null): MoveOutcome<AnyGameState> => {
+export const usePowerUp = (
+    state: AnyGameState,
+    seat: Seat,
+    target?: Coord | null,
+): MoveOutcome<AnyGameState> => {
     const powerUp = state.powerUp;
     if (!powerUp || !isPowerUpId(powerUp.id) || !canUsePowerUp(state, seat)) {
         if (state.result.status !== 'playing') return { ok: false, error: 'game_over' };
@@ -88,11 +105,16 @@ export const usePowerUp = (state: AnyGameState, seat: Seat, target?: Coord | nul
     }
 
     // Sabotage
-    if (!target || !Number.isInteger(target.x) || !Number.isInteger(target.y)) return { ok: false, error: 'invalid_target' };
-    if (!sabotageTargets(state, seat).some((c) => sameCoord(c, target))) return { ok: false, error: 'invalid_target' };
+    if (!target || !Number.isInteger(target.x) || !Number.isInteger(target.y))
+        return { ok: false, error: 'invalid_target' };
+    if (!sabotageTargets(state, seat).some((c) => sameCoord(c, target)))
+        return { ok: false, error: 'invalid_target' };
     if (state.gameType === 'quill-thrill') return { ok: false, error: 'invalid_target' };
     const at = { x: target.x, y: target.y };
-    return { ok: true, state: withPowerUp({ ...state, board: setPiece(state.board, at, null) }, used) };
+    return {
+        ok: true,
+        state: withPowerUp({ ...state, board: setPiece(state.board, at, null) }, used),
+    };
 };
 
 /**

@@ -14,8 +14,10 @@ const MODES: { mode: Mode; label: string }[] = [
 /** Checked here first so the player gets an answer at once; the server checks again. */
 const problemWith = (mode: Mode, username: string, password: string): string | null => {
     if (mode === 'login') return null; // any mistake gets the same "doesn't match" answer
-    if (!USERNAME_PATTERN.test(username)) return 'Usernames are 3–20 letters, digits or underscores.';
-    if (password.length < PASSWORD_MIN_LENGTH) return `Passwords need at least ${PASSWORD_MIN_LENGTH} characters.`;
+    if (!USERNAME_PATTERN.test(username))
+        return 'Usernames are 3–20 letters, digits or underscores.';
+    if (password.length < PASSWORD_MIN_LENGTH)
+        return `Passwords need at least ${PASSWORD_MIN_LENGTH} characters.`;
     return null;
 };
 
@@ -48,7 +50,10 @@ function AuthForm() {
     };
 
     return (
-        <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-4 bg-secondary rounded-lg p-6">
+        <form
+            onSubmit={(event) => void submit(event)}
+            className="flex flex-col gap-4 bg-secondary rounded-lg p-6"
+        >
             <div role="tablist" className="flex gap-2">
                 {MODES.map(({ mode: m, label }) => (
                     <button
@@ -96,10 +101,13 @@ function AuthForm() {
             />
 
             {mode === 'signup' ? (
-                <p className="text-primary">Your games so far come with you, and your username becomes your name.</p>
+                <p className="text-primary">
+                    Your games so far come with you, and your username becomes your name.
+                </p>
             ) : (
                 <p className="text-primary">
-                    This browser switches to that account. What you played as a guest stays with the guest.
+                    This browser switches to that account. What you played as a guest stays with the
+                    guest.
                 </p>
             )}
 

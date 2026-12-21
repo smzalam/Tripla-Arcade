@@ -11,7 +11,11 @@ function Connect4View({ state, seat, connected, onMove, targeting }: GameViewPro
     const playable = useMemo<ReadonlySet<CoordKey>>(() => {
         if (!connected) return new Set();
         const columns = new Set(connect4.getValidMoves(state, seat).map((m) => m.column));
-        return new Set(allCoords(state.board).filter((c) => columns.has(c.x)).map(toKey));
+        return new Set(
+            allCoords(state.board)
+                .filter((c) => columns.has(c.x))
+                .map(toKey),
+        );
     }, [state, seat, connected]);
 
     return (
@@ -22,7 +26,9 @@ function Connect4View({ state, seat, connected, onMove, targeting }: GameViewPro
             winningCells={winningCellsOf(state)}
             dropAnimation
             describe={(at) => (playable.has(toKey(at)) ? `, drop in column ${at.x + 1}` : '')}
-            onCellClick={(cell) => (targeting ? targeting.pick(cell) : void onMove({ column: cell.x }))}
+            onCellClick={(cell) =>
+                targeting ? targeting.pick(cell) : void onMove({ column: cell.x })
+            }
         />
     );
 }

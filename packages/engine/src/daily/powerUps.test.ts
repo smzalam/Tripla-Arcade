@@ -49,7 +49,10 @@ describe('Sabotage', () => {
     it("removes an opponent's piece and keeps the turn", () => {
         let state = withPowerUp(ticTacToe.createState(), 'sabotage');
         state = play(state, { x: 0, y: 0 }, { x: 1, y: 1 }); // X, then O in the centre
-        expect(usePowerUp(state, 0, { x: 0, y: 0 })).toEqual({ ok: false, error: 'invalid_target' }); // own piece
+        expect(usePowerUp(state, 0, { x: 0, y: 0 })).toEqual({
+            ok: false,
+            error: 'invalid_target',
+        }); // own piece
         expect(usePowerUp(state, 0, null)).toEqual({ ok: false, error: 'invalid_target' });
         const used = usePowerUp(state, 0, { x: 1, y: 1 });
         expect(used.ok).toBe(true);

@@ -1,16 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import type { GameContext, Seat } from '../../core/game';
 import { PASSAGES, type Passage } from './passages';
-import { type QuillThrillConfig, type QuillThrillState, accuracyOf, quillThrill as qt, wpmOf } from './quillThrill';
+import {
+    type QuillThrillConfig,
+    type QuillThrillState,
+    accuracyOf,
+    quillThrill as qt,
+    wpmOf,
+} from './quillThrill';
 
 const T0 = 1_000_000;
 const at = (ms: number): GameContext => ({ now: T0 + ms, random: () => 0 });
 const PASSAGE: Passage = { id: 't', kind: 'story', title: 'Test', text: 'the quick brown fox' }; // 19 characters
 
 /** A race that started (countdown over) at T0 + 3000. */
-const race = (config: QuillThrillConfig = {}) => qt.createState({ passage: PASSAGE, ...config }, at(0));
+const race = (config: QuillThrillConfig = {}) =>
+    qt.createState({ passage: PASSAGE, ...config }, at(0));
 
-const report = (state: QuillThrillState, seat: Seat, typed: number, mistakes: number, ms: number) => {
+const report = (
+    state: QuillThrillState,
+    seat: Seat,
+    typed: number,
+    mistakes: number,
+    ms: number,
+) => {
     const outcome = qt.applyMove(state, { typed, mistakes }, seat, at(ms));
     if (!outcome.ok) throw new Error(`report refused: ${outcome.error}`);
     return outcome.state;
@@ -52,7 +65,10 @@ describe('Quill Thrill: progress reports', () => {
             { typed: 1.5, mistakes: 0 },
             { typed: '12', mistakes: 0 },
         ]) {
-            expect(qt.applyMove(state, bad as never, 0, at(6_000))).toEqual({ ok: false, error: 'invalid_move' });
+            expect(qt.applyMove(state, bad as never, 0, at(6_000))).toEqual({
+                ok: false,
+                error: 'invalid_move',
+            });
         }
     });
 
@@ -60,7 +76,10 @@ describe('Quill Thrill: progress reports', () => {
         // One second in: at most ~21 characters plus a little slack.
         const long = race({ passage: { ...PASSAGE, text: 'x'.repeat(200) } });
         expect(qt.applyMove(long, { typed: 27, mistakes: 0 }, 0, at(4_000)).ok).toBe(true);
-        expect(qt.applyMove(long, { typed: 28, mistakes: 0 }, 0, at(4_000))).toEqual({ ok: false, error: 'too_fast' });
+        expect(qt.applyMove(long, { typed: 28, mistakes: 0 }, 0, at(4_000))).toEqual({
+            ok: false,
+            error: 'too_fast',
+        });
     });
 });
 
@@ -70,7 +89,10 @@ describe('Quill Thrill: winning', () => {
         state = report(state, 0, 19, 4, 6_000);
         expect(state.result).toEqual({ status: 'won', winner: 0, line: null });
         expect(state.finishedAt[0]).toBe(T0 + 6_000);
-        expect(qt.applyMove(state, { typed: 19, mistakes: 0 }, 1, at(7_000))).toEqual({ ok: false, error: 'game_over' });
+        expect(qt.applyMove(state, { typed: 19, mistakes: 0 }, 1, at(7_000))).toEqual({
+            ok: false,
+            error: 'game_over',
+        });
     });
 
     it('with an accuracy rule, a sloppy finish does not win', () => {
@@ -97,7 +119,10 @@ describe('Quill Thrill: winning', () => {
         const ended = qt.onDeadline!(state, at(123_000));
         expect(ended.result).toMatchObject({ status: 'won', winner: 0 });
         expect(qt.deadline?.(ended)).toBeNull();
-        expect(qt.applyMove(state, { typed: 13, mistakes: 0 }, 0, at(123_000))).toEqual({ ok: false, error: 'game_over' });
+        expect(qt.applyMove(state, { typed: 13, mistakes: 0 }, 0, at(123_000))).toEqual({
+            ok: false,
+            error: 'game_over',
+        });
     });
 
     it('is a draw when time runs out with nobody ahead', () => {

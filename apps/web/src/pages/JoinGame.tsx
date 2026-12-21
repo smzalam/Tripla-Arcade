@@ -82,7 +82,11 @@ function JoinGame({ onBack }: { onBack: () => void }) {
                 className="hover:bg-primary active:bg-black w-1/4 rounded-lg flex flex-row justify-center place-items-center gap-4 text-primary hover:text-text font-bold text-3xl"
                 onClick={onBack}
             >
-                <img src={IMAGES.backIcon} alt="" className="max-w-iconSize grid justify-self-center place-self-center" />
+                <img
+                    src={IMAGES.backIcon}
+                    alt=""
+                    className="max-w-iconSize grid justify-self-center place-self-center"
+                />
                 Back
             </motion.button>
         </motion.div>

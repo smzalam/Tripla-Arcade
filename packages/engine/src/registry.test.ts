@@ -26,8 +26,16 @@ describe('withForfeit', () => {
     const game = getGame('tic-tac-toe');
 
     it('makes the other seat the winner', () => {
-        expect(withForfeit(game.createState(), 0).result).toEqual({ status: 'won', winner: 1, line: null });
-        expect(withForfeit(game.createState(), 1).result).toEqual({ status: 'won', winner: 0, line: null });
+        expect(withForfeit(game.createState(), 0).result).toEqual({
+            status: 'won',
+            winner: 1,
+            line: null,
+        });
+        expect(withForfeit(game.createState(), 1).result).toEqual({
+            status: 'won',
+            winner: 0,
+            line: null,
+        });
     });
 
     it('leaves a finished game alone', () => {
@@ -44,7 +52,13 @@ describe('every game', () => {
     };
 
     it('is listed', () => {
-        expect(GAME_TYPES).toEqual(['tic-tac-toe', 'ultimate-tic-tac-toe', 'connect-4', 'quack-quad', 'quill-thrill']);
+        expect(GAME_TYPES).toEqual([
+            'tic-tac-toe',
+            'ultimate-tic-tac-toe',
+            'connect-4',
+            'quack-quad',
+            'quill-thrill',
+        ]);
     });
 
     for (const type of GAME_TYPES) {
@@ -57,7 +71,9 @@ describe('every game', () => {
                 let state = game.createState();
                 for (let turn = 0; turn < 500 && state.result.status === 'playing'; turn++) {
                     const moves = game.getValidMoves(state, state.turn);
-                    expect(moves.length, `seed ${seed}: no moves offered mid-game`).toBeGreaterThan(0);
+                    expect(moves.length, `seed ${seed}: no moves offered mid-game`).toBeGreaterThan(
+                        0,
+                    );
                     const move = moves[Math.floor(random() * moves.length)];
                     const outcome = game.applyMove(state, move, state.turn);
                     expect(outcome.ok, `seed ${seed}: offered move refused`).toBe(true);

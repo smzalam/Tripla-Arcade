@@ -1,4 +1,9 @@
-import { BookmarkSquareIcon, PuzzlePieceIcon, TrophyIcon, UserIcon } from '@heroicons/react/24/outline';
+import {
+    BookmarkSquareIcon,
+    PuzzlePieceIcon,
+    TrophyIcon,
+    UserIcon,
+} from '@heroicons/react/24/outline';
 
 export type HeroIcon = typeof PuzzlePieceIcon;
 

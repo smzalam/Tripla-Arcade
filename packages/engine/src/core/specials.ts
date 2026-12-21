@@ -31,7 +31,8 @@ export const SPECIALS: Readonly<Record<SpecialId, SpecialInfo>> = {
         name: 'Trojan Horse',
         historicalEvent:
             "In the legend of Troy's fall, Greek soldiers hidden in a wooden horse were wheeled inside the city walls and opened the gates from within.",
-        description: "Play here and the opponent's pieces right next to it (up, down, left, right) turn into yours.",
+        description:
+            "Play here and the opponent's pieces right next to it (up, down, left, right) turn into yours.",
     },
     'berlin-wall': {
         id: 'berlin-wall',
@@ -63,12 +64,16 @@ export const triggerSpecial = (board: Board, at: Coord, seat: Seat): SpecialOutc
     if (!cell || !isSpecialId(special)) return { board, extraTurn: false, fired: null };
 
     // Use it up first.
-    let next: Board = { ...board, cells: { ...board.cells, [toKey(at)]: { ...cell, special: null } } };
+    let next: Board = {
+        ...board,
+        cells: { ...board.cells, [toKey(at)]: { ...cell, special: null } },
+    };
 
     if (special === 'trojan-horse') {
         for (const d of ORTHOGONAL_DIRECTIONS) {
             const n = step(at, d);
-            if (getCell(next, n)?.piece === otherSeat(seat) && !isBlocked(next, at, n)) next = setPiece(next, n, seat);
+            if (getCell(next, n)?.piece === otherSeat(seat) && !isBlocked(next, at, n))
+                next = setPiece(next, n, seat);
         }
     } else if (special === 'berlin-wall') {
         const here = toKey(at);

@@ -60,17 +60,41 @@ describe('findLineThrough', () => {
 
     describe('walls and void cells', () => {
         it('a wall inside the line breaks it', () => {
-            const board = drawBoard(['XXX'], [[[1, 0], [2, 0]]]);
+            const board = drawBoard(
+                ['XXX'],
+                [
+                    [
+                        [1, 0],
+                        [2, 0],
+                    ],
+                ],
+            );
             expect(findLineThrough(board, { x: 0, y: 0 }, THREE)).toBeNull();
         });
 
         it('a diagonal wall breaks a diagonal line', () => {
-            const board = drawBoard(['X..', '.X.', '..X'], [[[1, 1], [2, 2]]]);
+            const board = drawBoard(
+                ['X..', '.X.', '..X'],
+                [
+                    [
+                        [1, 1],
+                        [2, 2],
+                    ],
+                ],
+            );
             expect(findLineThrough(board, { x: 0, y: 0 }, THREE)).toBeNull();
         });
 
         it('a wall elsewhere does not matter', () => {
-            const board = drawBoard(['XXX', '...'], [[[0, 0], [0, 1]]]);
+            const board = drawBoard(
+                ['XXX', '...'],
+                [
+                    [
+                        [0, 0],
+                        [0, 1],
+                    ],
+                ],
+            );
             expect(findLineThrough(board, { x: 0, y: 0 }, THREE)).toHaveLength(3);
         });
 

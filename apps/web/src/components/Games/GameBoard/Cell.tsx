@@ -39,8 +39,20 @@ const BORDER: Record<'empty' | Seat, string> = {
 };
 
 function Cell(props: CellProps) {
-    const { sizeClass, piece, label, special, playable, winning, target, dim, dropFrom, overlay, ariaLabel, onClick } =
-        props;
+    const {
+        sizeClass,
+        piece,
+        label,
+        special,
+        playable,
+        winning,
+        target,
+        dim,
+        dropFrom,
+        overlay,
+        ariaLabel,
+        onClick,
+    } = props;
     const reduceMotion = useReducedMotion();
     const look = piece ?? 'empty';
 
@@ -69,7 +81,11 @@ function Cell(props: CellProps) {
             {label && (
                 <motion.span
                     key={label}
-                    initial={dropFrom && !reduceMotion ? { y: `-${dropFrom * 120}%`, opacity: 0.6 } : false}
+                    initial={
+                        dropFrom && !reduceMotion
+                            ? { y: `-${dropFrom * 120}%`, opacity: 0.6 }
+                            : false
+                    }
                     animate={{ y: 0, opacity: 1 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 22 }}
                     className="text-2xl sm:text-4xl text-text font-bold"
@@ -79,7 +95,10 @@ function Cell(props: CellProps) {
             )}
             {overlay}
             {special && (
-                <span className="absolute top-0 right-1 text-accent text-base sm:text-xl" aria-hidden>
+                <span
+                    className="absolute top-0 right-1 text-accent text-base sm:text-xl"
+                    aria-hidden
+                >
                     {specialIcon(special)}
                 </span>
             )}

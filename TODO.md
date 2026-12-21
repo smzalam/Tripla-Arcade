@@ -16,11 +16,11 @@ Milestones are marked 🏁. Do not start a phase until the previous milestone is
 
 - [x] **Leaderboard metric:** from the start of the player's first game of their day to the end of their first winning game (losses before it count). Only daily-rules games count.
 - [x] **Day boundary:** the player's **local** midnight, like Wordle. Details:
-  - Puzzle number = days since launch, worked out from the player's IANA timezone (sent by the browser)
-  - A room's puzzle date is fixed by the host when it is created; the joiner must be on the same puzzle date to play daily rules (otherwise only standard rules)
-  - A game that starts before midnight counts for the day it started
-  - A player's puzzle date can never go backward (changing the timezone can't replay a day)
-  - A day's leaderboard is live, and final once that date has ended in every timezone
+    - Puzzle number = days since launch, worked out from the player's IANA timezone (sent by the browser)
+    - A room's puzzle date is fixed by the host when it is created; the joiner must be on the same puzzle date to play daily rules (otherwise only standard rules)
+    - A game that starts before midnight counts for the day it started
+    - A player's puzzle date can never go backward (changing the timezone can't replay a day)
+    - A day's leaderboard is live, and final once that date has ended in every timezone
 - [x] **Game picker:** only today's game, plus a history of previous days (date, game, map, the player's result)
 - [x] **Turn timer expiry:** the server makes a random valid move for that player (from the engine's `getValidMoves`)
 - [x] **Guests:** play without signing up; they get a random nickname (e.g. "Brave Falcon") and **do** appear on the leaderboard under it. Guest identity is saved per browser (not per tab); can be upgraded to a full account, keeping the history
@@ -31,12 +31,12 @@ Milestones are marked 🏁. Do not start a phase until the previous milestone is
 - [x] **Timer, players who aren't moving:** forfeit after 3 timeouts in a row
 - [x] Update the README's game list (Tic Tac Toe + Ultimate, Connect 4, Quill Thrill, Quack Quad)
 - [x] **Wordle-style daily loop** (games stay live 2-player; no share card):
-  - **Attempts:** each player gets **5 counted daily games** per day. A loss, draw or forfeit uses one; a **win ends your day** (like solving the Wordle)
-  - **Day over** (won, or out of attempts): you can still play, but those games use standard rules and don't count. A room is "daily" only if **both** players still have attempts left on the same puzzle date
-  - **Streak:** consecutive puzzle days with a win. A missed day, or running out of attempts, resets it to 0
-  - **Stats:** days played, win %, current and best streak, and a "won on attempt" distribution (1–5, or ✗), like Wordle's guess distribution
-  - **No sign-up needed:** guests get all of this, saved on the server under their guest id; an account only syncs it across devices
-  - Leaderboard metric is unchanged (time to first win, losses before it count)
+    - **Attempts:** each player gets **5 counted daily games** per day. A loss, draw or forfeit uses one; a **win ends your day** (like solving the Wordle)
+    - **Day over** (won, or out of attempts): you can still play, but those games use standard rules and don't count. A room is "daily" only if **both** players still have attempts left on the same puzzle date
+    - **Streak:** consecutive puzzle days with a win. A missed day, or running out of attempts, resets it to 0
+    - **Stats:** days played, win %, current and best streak, and a "won on attempt" distribution (1–5, or ✗), like Wordle's guess distribution
+    - **No sign-up needed:** guests get all of this, saved on the server under their guest id; an account only syncs it across devices
+    - Leaderboard metric is unchanged (time to first win, losses before it count)
 
 ## Phase 1 — Monorepo setup
 

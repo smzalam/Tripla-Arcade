@@ -8,15 +8,26 @@ import { QUACK_QUAD, type QuackQuadWinRule, cornerStarts } from '../games/quackQ
 import { PASSAGES } from '../games/quillThrill/passages';
 import { QUILL_THRILL, type QuillWinRule } from '../games/quillThrill/quillThrill';
 import { TIC_TAC_TOE } from '../games/ticTacToe/ticTacToe';
-import { ULTIMATE_TIC_TAC_TOE, type UltimateWinRule } from '../games/ultimateTicTacToe/ultimateTicTacToe';
+import {
+    ULTIMATE_TIC_TAC_TOE,
+    type UltimateWinRule,
+} from '../games/ultimateTicTacToe/ultimateTicTacToe';
 import { type AnyGameState, type ConfigOf, GAME_TYPES, type GameType, getGame } from '../registry';
 import { type PuzzleDate, isPuzzleDate, puzzleNumber } from './dates';
-import { CONNECT_4_DAILY_MAPS, type DailyMap, QUACK_QUAD_DAILY_MAPS, SPECIALS_FOR, TIC_TAC_TOE_DAILY_MAPS } from './maps';
+import {
+    CONNECT_4_DAILY_MAPS,
+    type DailyMap,
+    QUACK_QUAD_DAILY_MAPS,
+    SPECIALS_FOR,
+    TIC_TAC_TOE_DAILY_MAPS,
+} from './maps';
 import { POWER_UPS, type PowerUpId, type PowerUpInfo } from './powerUps';
 import { hashString, pickOne, seededRandom, shuffled } from './random';
 
 /** The day's game and its settings, in a form each game's createState understands. */
-export type DailyGame = { [T in GameType]: { readonly gameType: T; readonly config: ConfigOf<T> } }[GameType];
+export type DailyGame = {
+    [T in GameType]: { readonly gameType: T; readonly config: ConfigOf<T> };
+}[GameType];
 
 /** Everything about one day's puzzle. The same date always gives the same puzzle, everywhere. */
 export interface DailyPuzzle {
@@ -42,10 +53,12 @@ const AXES_TEXT: Record<LineWinRule['axes'], string> = {
     diagonal: ' (diagonals only)',
 };
 
-export const describeLineRule = (rule: LineWinRule): string => `Get ${rule.length} in a row${AXES_TEXT[rule.axes]}.`;
+export const describeLineRule = (rule: LineWinRule): string =>
+    `Get ${rule.length} in a row${AXES_TEXT[rule.axes]}.`;
 
 export const describeQuackQuadRule = (rule: QuackQuadWinRule, movesEach: number): string => {
-    if (rule.kind === 'quad') return `Claim a 2×2 square. Otherwise most cells after ${movesEach} moves each wins.`;
+    if (rule.kind === 'quad')
+        return `Claim a 2×2 square. Otherwise most cells after ${movesEach} moves each wins.`;
     if (rule.kind === 'most') return `Claim the most cells in ${movesEach} moves each.`;
     return `Claim ${describeLineRule(rule).slice(4)} Otherwise most cells after ${movesEach} moves each wins.`;
 };
@@ -54,7 +67,8 @@ export const describeUltimateRule = (rule: UltimateWinRule): string =>
     rule.kind === 'line' ? 'Win three small boards in a row.' : 'Win the most small boards.';
 
 export const describeQuillRule = (rule: QuillWinRule): string => {
-    if (rule.kind === 'accuracy') return `First to finish with at least ${Math.round(rule.min * 100)}% accuracy wins.`;
+    if (rule.kind === 'accuracy')
+        return `First to finish with at least ${Math.round(rule.min * 100)}% accuracy wins.`;
     if (rule.kind === 'fewest-mistakes') return 'Finish with the fewest mistakes to win.';
     return 'First to finish wins.';
 };
@@ -78,7 +92,11 @@ const withSpecials = (
     // The Berlin Wall needs walls to knock down.
     const kinds = allowed.filter((id) => id !== 'berlin-wall' || (map.walls?.length ?? 0) > 0);
     const spots = shuffled(random, cells).slice(0, count);
-    return { ...map, id: `${map.id}+specials`, specials: spots.map((at) => ({ at, id: pickOne(random, kinds) })) };
+    return {
+        ...map,
+        id: `${map.id}+specials`,
+        specials: spots.map((at) => ({ at, id: pickOne(random, kinds) })),
+    };
 };
 
 const specialsOn = (map: MapDefinition): SpecialInfo[] =>
@@ -91,11 +109,13 @@ const specialsOn = (map: MapDefinition): SpecialInfo[] =>
 export const dailyGameType = (date: PuzzleDate): GameType => {
     const n = puzzleNumber(date) - 1;
     const block = Math.floor(n / GAME_TYPES.length);
-    const order = (b: number): GameType[] => shuffled(seededRandom(hashString(`order:${b}`)), GAME_TYPES);
+    const order = (b: number): GameType[] =>
+        shuffled(seededRandom(hashString(`order:${b}`)), GAME_TYPES);
     const current = order(block);
     const previousLast = order(block - 1).at(-1);
     // Swap the first two (never touching the last, which the next run compares against).
-    if (current[0] === previousLast) [current[0], current[1]] = [current[1] as GameType, current[0] as GameType];
+    if (current[0] === previousLast)
+        [current[0], current[1]] = [current[1] as GameType, current[0] as GameType];
     return current[((n % GAME_TYPES.length) + GAME_TYPES.length) % GAME_TYPES.length] as GameType;
 };
 
@@ -109,7 +129,8 @@ export const getDailyPuzzle = (date: PuzzleDate): DailyPuzzle => {
     if (!isPuzzleDate(date)) throw new Error(`Not a date: ${String(date)}`);
     const random = seededRandom(hashString(`tripla:${date}`));
     const gameType = dailyGameType(date);
-    const powerUp = (): PowerUpInfo => POWER_UPS[pickOne<PowerUpId>(random, ['forced-march', 'sabotage'])];
+    const powerUp = (): PowerUpInfo =>
+        POWER_UPS[pickOne<PowerUpId>(random, ['forced-march', 'sabotage'])];
     const base = { date, number: puzzleNumber(date) };
 
     switch (gameType) {
@@ -140,7 +161,10 @@ export const getDailyPuzzle = (date: PuzzleDate): DailyPuzzle => {
         case QUACK_QUAD: {
             const day = boardDay(random, QUACK_QUAD_DAILY_MAPS);
             const starts = cornerStarts(day.map);
-            const map = withSpecials(random, day.map, day.specials, SPECIALS_FOR[QUACK_QUAD], [...starts[0], ...starts[1]]);
+            const map = withSpecials(random, day.map, day.specials, SPECIALS_FOR[QUACK_QUAD], [
+                ...starts[0],
+                ...starts[1],
+            ]);
             const movesEach = pickOne(random, [20, 25, 30]);
             return {
                 ...base,
@@ -152,7 +176,11 @@ export const getDailyPuzzle = (date: PuzzleDate): DailyPuzzle => {
             };
         }
         case ULTIMATE_TIC_TAC_TOE: {
-            const winRule = pickOne<UltimateWinRule>(random, [{ kind: 'line' }, { kind: 'line' }, { kind: 'most' }]);
+            const winRule = pickOne<UltimateWinRule>(random, [
+                { kind: 'line' },
+                { kind: 'line' },
+                { kind: 'most' },
+            ]);
             return {
                 ...base,
                 game: { gameType, config: { winRule } },
@@ -194,5 +222,8 @@ export const createDailyState = (
     const game = getGame(puzzle.game.gameType);
     const state = game.createState(puzzle.game.config, ctx) as AnyGameState;
     if (!puzzle.powerUp) return state;
-    return { ...state, powerUp: { id: puzzle.powerUp.id, available: { ...powerUpFor }, extraTurnFor: null } };
+    return {
+        ...state,
+        powerUp: { id: puzzle.powerUp.id, available: { ...powerUpFor }, extraTurnFor: null },
+    };
 };

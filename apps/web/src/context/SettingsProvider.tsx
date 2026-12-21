@@ -25,7 +25,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         }
     }, [lightMode]);
 
-    const value = useMemo(() => ({ lightMode, toggleLightMode: () => setLightMode((on) => !on) }), [lightMode]);
+    const value = useMemo(
+        () => ({ lightMode, toggleLightMode: () => setLightMode((on) => !on) }),
+        [lightMode],
+    );
 
     return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
 }
